@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GATE SYSTEM — AI DUNGEON</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Share+Tech+Mono&display=swap');
+
+:root {
+  --bg: #010309;
+  --panel: rgba(2,8,22,0.98);
+  --cyan: #00c8ff;
+  --cyan-glow: rgba(0,200,255,0.3);
+  --border: rgba(0,180,255,0.35);
+  --border-bright: rgba(0,200,255,0.7);
+  --text: #b0d4ee;
+  --text-dim: #3a607a;
+  --gold: #f0b030;
+  --green: #00ffaa;
+  --red: #ff4060;
+  --purple: #aa88ff;
+  --rank-f: #4a7fa0;
+  --rank-e: #00aaff;
+  --rank-d: #8855ff;
+  --rank-c: #ff6040;
+  --rank-b: #ff9900;
+  --rank-s: #f0c030;
+  --mono: 'Share Tech Mono', monospace;
+  --orb: 'Orbitron', sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--mono);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-image:
+    radial-gradient(ellipse 1000px 600px at 50% 0%, rgba(0,80,160,0.05) 0%, transparent 60%),
+    repeating-linear-gradient(0deg, transparent, transparent 60px, rgba(0,100,200,0.01) 60px, rgba(0,100,200,0.01) 61px),
+    repeating-linear-gradient(90deg, transparent, transparent 60px, rgba(0,100,200,0.01) 60px, rgba(0,100,200,0.01) 61px);
+}
+
+/* ── TOP BAR ── */
+.topbar {
+  background: rgba(0,8,20,0.95);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  backdrop-filter: blur(8px);
+}
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.sys-title {
+  font-family: var(--orb);
+  font-size: 1.1rem;
+  font-weight: 900;
+  letter-spacing: 0.15em;
+  color: var(--cyan);
+  text-shadow: 0 0 20px rgba(0,200,255,0.5);
+}
+.sys-sub {
+  font-size: 0.6rem;
+  color: var(--text-dim);
+  letter-spacing: 0.2em;
+}
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.topbar-stat {
+  text-align: center;
+}
+.topbar-stat .ts-label {
+  font-size: 0.55rem;
+  color: var(--text-dim);
+  letter-spacing: 0.15em;
+  margin-bottom: 1px;
+}
+.topbar-stat .ts-val {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--cyan);
+}
+.topbar-stat .ts-val.rank-s { color: var(--rank-s); text-shadow: 0 0 12px rgba(240,192,48,0.6); }
+
+/* ── MAIN LAYOUT ── */
+.main-layout {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+/* ── GATE SIDEBAR ── */
+.gate-sidebar {
+  width: 200px;
+  flex-shrink: 0;
+  border-right: 1px solid var(--border);
+  padding: 24px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  background: rgba(1,5,15,0.8);
+}
+.sidebar-label {
+  font-size: 0.55rem;
+  color: var(--text-dim);
+  letter-spacing: 0.25em;
+  padding: 0 20px 12px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 8px;
+}
+
+.gate-btn {
+  padding: 16px 20px;
+  cursor: pointer;
+  border: none;
+  background: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-left: 3px solid transparent;
+  transition: all 0.15s;
+  text-align: left;
+  border-bottom: 1px solid rgba(0,100,180,0.1);
+  position: relative;
+}
+.gate-btn:hover {
+  background: rgba(0,40,80,0.4);
+  border-left-color: var(--border);
+}
+.gate-btn.active {
+  background: rgba(0,50,100,0.5);
+}
+.gate-btn .gb-rank {
+  font-family: var(--orb);
+  font-size: 1.4rem;
+  font-weight: 900;
+  line-height: 1;
+  transition: text-shadow 0.15s;
+}
+.gate-btn .gb-name {
+  font-size: 0.65rem;
+  letter-spacing: 0.1em;
+  color: var(--text-dim);
+}
+.gate-btn .gb-progress {
+  font-size: 0.58rem;
+  color: var(--text-dim);
+  margin-top: 2px;
+}
+.gate-btn .gb-bar {
+  height: 2px;
+  background: rgba(0,100,180,0.2);
+  margin-top: 4px;
+  overflow: hidden;
+}
+.gate-btn .gb-bar-fill {
+  height: 100%;
+  background: currentColor;
+  transition: width 0.5s;
+}
+.gate-btn.active .gb-bar { background: rgba(0,100,180,0.3); }
+
+/* ── CONTENT AREA ── */
+.content-area {
+  flex: 1;
+  overflow-y: auto;
+  padding: 32px 40px;
+  min-width: 0;
+}
+.content-area::-webkit-scrollbar { width: 4px; }
+.content-area::-webkit-scrollbar-thumb { background: var(--border); }
+
+/* ── GATE HEADER ── */
+.gate-header {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin-bottom: 32px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--border);
+}
+.gate-portal {
+  width: 90px; height: 90px;
+  border-radius: 50%;
+  border: 2px solid;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  flex-shrink: 0;
+}
+.gate-portal::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 1px solid;
+  border-color: inherit;
+  opacity: 0.3;
+}
+.gate-portal::after {
+  content: '';
+  position: absolute;
+  inset: -14px;
+  border-radius: 50%;
+  border: 1px solid;
+  border-color: inherit;
+  opacity: 0.1;
+}
+.gate-portal .portal-rank {
+  font-family: var(--orb);
+  font-size: 2.2rem;
+  font-weight: 900;
+  line-height: 1;
+}
+.gate-portal .portal-label {
+  font-size: 0.5rem;
+  letter-spacing: 0.2em;
+  opacity: 0.6;
+}
+.gate-info { flex: 1; }
+.gate-info .gi-rank-label {
+  font-size: 0.6rem;
+  color: var(--text-dim);
+  letter-spacing: 0.2em;
+  margin-bottom: 6px;
+}
+.gate-info h2 {
+  font-family: var(--orb);
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  margin-bottom: 4px;
+}
+.gate-info .gi-sub {
+  font-size: 0.72rem;
+  color: var(--text-dim);
+  margin-bottom: 12px;
+}
+.gate-progress-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.gate-progress-track {
+  flex: 1;
+  max-width: 300px;
+  height: 6px;
+  background: rgba(0,80,140,0.3);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.gate-progress-fill {
+  height: 100%;
+  background: currentColor;
+  transition: width 0.5s;
+}
+.gate-progress-pct {
+  font-size: 0.7rem;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+.gate-status-badge {
+  font-size: 0.62rem;
+  letter-spacing: 0.12em;
+  padding: 4px 12px;
+  border: 1px solid;
+  border-color: inherit;
+}
+
+/* ── SKILLS LIST ── */
+.skills-section-label {
+  font-size: 0.58rem;
+  color: var(--text-dim);
+  letter-spacing: 0.25em;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.skills-section-label::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+  opacity: 0.4;
+}
+
+.skill-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 14px 16px;
+  border: 1px solid rgba(0,100,180,0.15);
+  margin-bottom: 6px;
+  cursor: pointer;
+  transition: all 0.15s;
+  background: rgba(0,10,25,0.6);
+  position: relative;
+}
+.skill-row::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 0;
+  transition: width 0.15s;
+  background: currentColor;
+  opacity: 0.06;
+}
+.skill-row:hover { border-color: var(--border); background: rgba(0,25,55,0.6); }
+.skill-row:hover::before { width: 100%; }
+.skill-row.done {
+  border-color: rgba(0,255,170,0.2);
+  background: rgba(0,255,170,0.03);
+}
+
+.skill-num {
+  font-size: 0.65rem;
+  color: var(--text-dim);
+  width: 24px;
+  flex-shrink: 0;
+  margin-top: 2px;
+  text-align: right;
+}
+.skill-checkbox {
+  width: 20px; height: 20px;
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  transition: all 0.15s;
+  margin-top: 1px;
+}
+.skill-row.done .skill-checkbox {
+  border-color: var(--green);
+  color: var(--green);
+}
+.skill-content { flex: 1; }
+.skill-content .sc-name {
+  font-size: 0.88rem;
+  letter-spacing: 0.04em;
+  margin-bottom: 3px;
+  color: var(--text);
+}
+.skill-row.done .sc-name { color: var(--green); }
+.skill-content .sc-desc {
+  font-size: 0.7rem;
+  color: var(--text-dim);
+  line-height: 1.5;
+}
+.skill-diff-tag {
+  font-size: 0.58rem;
+  padding: 3px 8px;
+  border: 1px solid;
+  letter-spacing: 0.08em;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.diff-Beginner     { border-color: rgba(0,200,255,0.4); color: var(--cyan); }
+.diff-Intermediate { border-color: rgba(170,136,255,0.4); color: var(--purple); }
+.diff-Advanced     { border-color: rgba(255,64,96,0.4); color: var(--red); }
+.diff-Project      { border-color: rgba(240,176,48,0.4); color: var(--gold); }
+
+/* ── RESOURCES ── */
+.resources-section {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+.res-section-label {
+  font-size: 0.58rem;
+  color: var(--text-dim);
+  letter-spacing: 0.25em;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.res-section-label::after { content:''; flex:1; height:1px; background:var(--border); opacity:0.4; }
+.res-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 6px;
+}
+.res-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border: 1px solid rgba(0,100,180,0.2);
+  background: rgba(0,10,25,0.5);
+  color: var(--text-dim);
+  text-decoration: none;
+  font-size: 0.72rem;
+  transition: all 0.15s;
+  letter-spacing: 0.02em;
+  line-height: 1.35;
+}
+.res-card:hover {
+  border-color: var(--border-bright);
+  color: var(--cyan);
+  background: rgba(0,40,80,0.5);
+}
+.res-card .rc-arrow {
+  font-size: 0.8rem;
+  flex-shrink: 0;
+  opacity: 0.5;
+  transition: opacity 0.15s, transform 0.15s;
+}
+.res-card:hover .rc-arrow { opacity: 1; transform: translateX(2px); }
+
+/* ── GLOBAL PROGRESS BAR ── */
+.global-bar-strip {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  height: 3px;
+  background: rgba(0,40,80,0.5);
+  z-index: 200;
+}
+.global-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #003366, var(--cyan), #00ffaa);
+  transition: width 0.8s cubic-bezier(0.4,0,0.2,1);
+  width: 0%;
+}
+
+/* ── NOTIFICATION ── */
+.notif-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.75);
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+.notif-overlay.show { opacity: 1; pointer-events: all; }
+.notif-box {
+  width: 360px;
+  background: rgba(1,6,18,0.98);
+  border: 1px solid;
+  animation: pop 0.25s cubic-bezier(0.4,0,0.2,1);
+}
+@keyframes pop { from{transform:scale(0.92);opacity:0} to{transform:scale(1);opacity:1} }
+.notif-bar {
+  padding: 12px 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid;
+  border-color: inherit;
+}
+.notif-icon-box {
+  width: 28px; height: 28px;
+  border: 1px solid;
+  border-color: inherit;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--orb);
+  font-size: 0.8rem;
+}
+.notif-title { font-family: var(--orb); font-size: 0.85rem; letter-spacing: 0.15em; }
+.notif-body { padding: 24px 20px 20px; text-align: center; }
+.notif-msg { font-size: 0.85rem; line-height: 1.6; margin-bottom: 6px; }
+.notif-msg .hl { font-family: var(--orb); }
+.notif-sub { font-size: 0.6rem; color: var(--text-dim); letter-spacing: 0.1em; margin-bottom: 20px; }
+.notif-btn {
+  padding: 9px 36px;
+  background: transparent;
+  border: 1px solid;
+  border-color: inherit;
+  color: inherit;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.15em;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.notif-btn:hover { background: rgba(255,255,255,0.05); }
+</style>
+</head>
+<body>
+
+<!-- Top bar -->
+<div class="topbar">
+  <div class="topbar-left">
+    <div>
+      <div class="sys-title">GATE SYSTEM</div>
+      <div class="sys-sub">AI HUNTER PROGRESSION</div>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <div class="topbar-stat"><div class="ts-label">HUNTER</div><div class="ts-val">HEXON</div></div>
+    <div class="topbar-stat"><div class="ts-label">RANK</div><div class="ts-val rank-s" id="tRank">F</div></div>
+    <div class="topbar-stat"><div class="ts-label">CLEARED</div><div class="ts-val" id="tCleared">0/46</div></div>
+    <div class="topbar-stat"><div class="ts-label">PROGRESS</div><div class="ts-val" id="tPct">0%</div></div>
+  </div>
+</div>
+
+<!-- Main layout -->
+<div class="main-layout">
+  <div class="gate-sidebar" id="sidebar"></div>
+  <div class="content-area" id="content"></div>
+</div>
+
+<!-- Global progress strip -->
+<div class="global-bar-strip"><div class="global-bar-fill" id="gStrip"></div></div>
+
+<!-- Notification -->
+<div class="notif-overlay" id="notif">
+  <div class="notif-box" id="notifBox">
+    <div class="notif-bar">
+      <div class="notif-icon-box">!</div>
+      <div class="notif-title">GATE CLEARED</div>
+    </div>
+    <div class="notif-body">
+      <div class="notif-msg" id="notifMsg"></div>
+      <div class="notif-sub" id="notifSub"></div>
+      <button class="notif-btn" onclick="closeNotif()">CONFIRM</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const PHASES = [
+  { id:'p1', rank:'F', rankColor:'#4a7fa0', name:'FOUNDATIONS', subtitle:'Math / Python / Tools',
+    skills:[
+      { name:'Python Programming', desc:'Variables, functions, OOP, data structures. The core language of AI engineering.', diff:'Beginner' },
+      { name:'Linear Algebra', desc:'Vectors, matrices, dot products, eigenvalues. The math under every model.', diff:'Beginner' },
+      { name:'Calculus & Gradients', desc:'Derivatives, partial derivatives, chain rule. How neural networks learn.', diff:'Beginner' },
+      { name:'Probability & Statistics', desc:'Distributions, Bayes theorem, expectation, hypothesis testing.', diff:'Beginner' },
+      { name:'NumPy & Pandas', desc:'Numerical computing and dataframes. The foundation of all data work in Python.', diff:'Beginner' },
+      { name:'Data Visualization', desc:'Matplotlib, Seaborn, Plotly — see patterns before you model them.', diff:'Beginner' },
+      { name:'Git & Version Control', desc:'Track changes, branch, collaborate. Every serious project lives in a repo.', diff:'Beginner' },
+      { name:'Jupyter Notebooks', desc:'The standard interactive environment for AI experiments and prototyping.', diff:'Beginner' },
+    ],
+    resources:[
+      { name:'Python Official Tutorial', url:'https://docs.python.org/3/tutorial/' },
+      { name:'3Blue1Brown — Linear Algebra', url:'https://www.youtube.com/playlist?list=PLZHQObOWTQDPD3MizzM2xVFitgF8hE_ab' },
+      { name:'3Blue1Brown — Calculus', url:'https://www.youtube.com/playlist?list=PLZHQObOWTQDMsr9K-rj53DwVRMYO3t5Yr' },
+      { name:'Khan Academy: Statistics', url:'https://www.khanacademy.org/math/statistics-probability' },
+      { name:'NumPy Quickstart', url:'https://numpy.org/doc/stable/user/quickstart.html' },
+      { name:'Learn Git Branching (Interactive)', url:'https://learngitbranching.js.org/' },
+      { name:'Try Jupyter in Browser', url:'https://jupyter.org/try' },
+    ]
+  },
+  { id:'p2', rank:'E', rankColor:'#00aaff', name:'CLASSICAL ML', subtitle:'Algorithms / scikit-learn / Kaggle',
+    skills:[
+      { name:'Supervised Learning', desc:'Regression and classification from labeled data — the most common ML task.', diff:'Intermediate' },
+      { name:'Decision Trees & Random Forests', desc:'Ensemble methods. Best baseline performance on tabular data tasks.', diff:'Intermediate' },
+      { name:'Gradient Boosting (XGBoost)', desc:'The algorithm that wins Kaggle competitions. XGBoost, LightGBM, CatBoost.', diff:'Intermediate' },
+      { name:'Unsupervised Learning', desc:'K-means, DBSCAN, PCA — finding patterns without labels.', diff:'Intermediate' },
+      { name:'Model Evaluation Metrics', desc:'Cross-validation, AUC-ROC, precision/recall, confusion matrix.', diff:'Intermediate' },
+      { name:'Feature Engineering', desc:'Creating better model inputs from raw data. Often more impactful than the model.', diff:'Intermediate' },
+      { name:'scikit-learn Pipelines', desc:'Preprocessing, model selection, Grid Search. Production-ready ML workflows.', diff:'Intermediate' },
+      { name:'Hyperparameter Tuning', desc:'Grid search, random search, Bayesian optimization.', diff:'Intermediate' },
+      { name:'Kaggle Competition Entry', desc:'Submit to Titanic or House Prices. Prove skills against real competition.', diff:'Project' },
+    ],
+    resources:[
+      { name:'Andrew Ng — ML Specialization', url:'https://www.coursera.org/specializations/machine-learning-introduction' },
+      { name:'Kaggle Learn (free courses)', url:'https://www.kaggle.com/learn' },
+      { name:'scikit-learn User Guide', url:'https://scikit-learn.org/stable/user_guide.html' },
+      { name:'XGBoost Documentation', url:'https://xgboost.readthedocs.io/' },
+      { name:'StatQuest (YouTube)', url:'https://www.youtube.com/@statquest' },
+      { name:'Hands-On ML Book (GitHub)', url:'https://github.com/ageron/handson-ml3' },
+    ]
+  },
+  { id:'p3', rank:'D', rankColor:'#8855ff', name:'DEEP LEARNING', subtitle:'Neural Nets / PyTorch / GPU',
+    skills:[
+      { name:'Neural Network Fundamentals', desc:'Neurons, layers, activations, forward pass, backpropagation from scratch.', diff:'Intermediate' },
+      { name:'PyTorch Framework', desc:'Tensors, autograd, nn.Module, DataLoaders. The framework of modern AI research.', diff:'Intermediate' },
+      { name:'Convolutional Networks (CNNs)', desc:'Convolution, pooling, ResNet, EfficientNet. Foundational for vision tasks.', diff:'Intermediate' },
+      { name:'Recurrent Networks (RNNs/LSTMs)', desc:'Sequential models for text, audio, time series. Precursor to Transformers.', diff:'Intermediate' },
+      { name:'Transfer Learning', desc:'Fine-tune pretrained weights on your data. 10x faster results, 10x less data.', diff:'Intermediate' },
+      { name:'Regularization Techniques', desc:'Dropout, batch normalization, weight decay, data augmentation.', diff:'Intermediate' },
+      { name:'Optimizers Deep Dive', desc:'SGD, Momentum, Adam, AdamW, learning rate warmup and cosine annealing.', diff:'Intermediate' },
+      { name:'GPU Training & CUDA', desc:'Move training to GPU, understand memory, mixed precision fp16/bf16.', diff:'Intermediate' },
+      { name:'Generative Adversarial Networks', desc:'GANs — generate realistic images and synthetic data from random noise.', diff:'Advanced' },
+      { name:'End-to-End Deep Learning Project', desc:'Train, evaluate, and deploy a full model — notebook to serving endpoint.', diff:'Project' },
+    ],
+    resources:[
+      { name:'fast.ai — Practical Deep Learning', url:'https://course.fast.ai/' },
+      { name:'PyTorch Official Tutorials', url:'https://pytorch.org/tutorials/' },
+      { name:'Deep Learning Book (free PDF)', url:'https://www.deeplearningbook.org/' },
+      { name:'Karpathy — Neural Nets: Zero to Hero', url:'https://www.youtube.com/playlist?list=PLAqhIrjkxbuWI23v9cThsA9GvCAUhRvKZ' },
+      { name:'CS231n: CNNs (Stanford)', url:'https://cs231n.stanford.edu/' },
+      { name:'PyTorch Lightning Docs', url:'https://lightning.ai/docs/pytorch/stable/' },
+    ]
+  },
+  { id:'p4', rank:'C', rankColor:'#ff6040', name:'LLMs & GEN AI', subtitle:'Transformers / RAG / Agents',
+    skills:[
+      { name:'Transformer Architecture', desc:'Self-attention, multi-head attention, positional encoding. The backbone of GPT, Claude, Gemini.', diff:'Advanced' },
+      { name:'Tokenization & Embeddings', desc:'BPE, WordPiece. How text becomes vectors and meaning becomes geometry in high-dimensional space.', diff:'Intermediate' },
+      { name:'Prompt Engineering', desc:'Chain-of-thought, few-shot, zero-shot, system prompts, structured outputs.', diff:'Beginner' },
+      { name:'RAG Systems', desc:'Retrieval-augmented generation — connect LLMs to external knowledge. Powers most real AI products.', diff:'Intermediate' },
+      { name:'Fine-Tuning with LoRA/QLoRA', desc:'Adapt open-source models (Llama, Mistral) to your domain at low GPU cost.', diff:'Advanced' },
+      { name:'Vector Databases', desc:'Pinecone, Weaviate, ChromaDB — semantic search infrastructure for production RAG.', diff:'Intermediate' },
+      { name:'LangChain / LlamaIndex', desc:'Application frameworks for building LLM-powered software rapidly.', diff:'Intermediate' },
+      { name:'AI Agents & Tool Use', desc:'Agentic loops, ReAct pattern, tool calling, memory systems, multi-agent coordination.', diff:'Advanced' },
+      { name:'Diffusion Models', desc:'DDPM, DDIM, classifier-free guidance. How Stable Diffusion and Sora generate media.', diff:'Advanced' },
+      { name:'Build & Ship an LLM Application', desc:'End-to-end: design, build, and deploy a real product powered by an LLM API.', diff:'Project' },
+    ],
+    resources:[
+      { name:'Attention Is All You Need (paper)', url:'https://arxiv.org/abs/1706.03762' },
+      { name:'HuggingFace NLP Course (free)', url:'https://huggingface.co/learn/nlp-course' },
+      { name:'Karpathy — nanoGPT (GitHub)', url:'https://github.com/karpathy/nanoGPT' },
+      { name:'LangChain Python Docs', url:'https://python.langchain.com/' },
+      { name:'Anthropic Research Blog', url:'https://www.anthropic.com/research' },
+      { name:'CS224n: NLP (Stanford)', url:'https://cs224n.stanford.edu/' },
+      { name:'LlamaIndex Docs', url:'https://docs.llamaindex.ai/' },
+    ]
+  },
+  { id:'p5', rank:'S', rankColor:'#f0c030', name:'ELITE TIER', subtitle:'MLOps / Research / Specialization',
+    skills:[
+      { name:'MLOps & Model Deployment', desc:'Docker, FastAPI, Kubernetes, CI/CD for ML — take models from notebook to production.', diff:'Advanced' },
+      { name:'Model Optimization', desc:'Quantization (INT8/INT4), pruning, knowledge distillation. Faster, smaller, cheaper models.', diff:'Advanced' },
+      { name:'Distributed Training', desc:'DDP, FSDP, DeepSpeed — multi-GPU and multi-node training. How frontier labs scale.', diff:'Advanced' },
+      { name:'RLHF & Alignment Techniques', desc:'PPO, DPO, Constitutional AI. How models are aligned to human preferences.', diff:'Advanced' },
+      { name:'Reading & Reproducing Papers', desc:'ArXiv daily. Read, understand, and implement from scratch. Build research intuition.', diff:'Advanced' },
+      { name:'AI Safety & Interpretability', desc:'Mechanistic interpretability, red-teaming, robustness. Understand what models do internally.', diff:'Advanced' },
+      { name:'Open Source Contributions', desc:'PRs to PyTorch, HuggingFace, major repos. Build reputation in the research community.', diff:'Project' },
+      { name:'Publish Original Research or Blog', desc:'A paper, detailed write-up, or novel GitHub project. Your public proof of mastery.', diff:'Project' },
+      { name:'Deep Specialization', desc:'Robotics, bio-AI, vision, chip design — go deeper than everyone else in one domain.', diff:'Project' },
+    ],
+    resources:[
+      { name:'ArXiv — Latest ML Papers', url:'https://arxiv.org/list/cs.LG/recent' },
+      { name:'Papers With Code', url:'https://paperswithcode.com/' },
+      { name:'Yannic Kilcher (YouTube)', url:'https://www.youtube.com/@YannicKilcher' },
+      { name:'Stanford CS229', url:'https://cs229.stanford.edu/' },
+      { name:'HuggingFace Hub', url:'https://huggingface.co/' },
+      { name:'DeepSpeed Docs', url:'https://www.deepspeed.ai/' },
+      { name:'EleutherAI — Open Research', url:'https://www.eleuther.ai/' },
+      { name:"Lilian Weng's Blog", url:'https://lilianweng.github.io/' },
+    ]
+  }
+];
+
+const RANK_TIERS = [
+  { min:0,  rank:'F', title:'NOVICE' },
+  { min:15, rank:'E', title:'APPRENTICE' },
+  { min:30, rank:'D', title:'PRACTITIONER' },
+  { min:50, rank:'C', title:'ENGINEER' },
+  { min:70, rank:'B', title:'EXPERT' },
+  { min:90, rank:'A', title:'MASTER' },
+  { min:100,rank:'S', title:'TOP HUNTER' },
+];
+
+const KEY = 'hexon_sl_gate_v1';
+let state = {};
+try { state = JSON.parse(localStorage.getItem(KEY)||'{}'); } catch{}
+let activePhase = 0;
+
+function save() { try{localStorage.setItem(KEY,JSON.stringify(state));}catch{} }
+
+function totalStats() {
+  let total=0, done=0;
+  PHASES.forEach(p=>{ total+=p.skills.length; p.skills.forEach(s=>{if(state[s.name])done++;}); });
+  return {total,done,pct:total?Math.round(done/total*100):0};
+}
+function phaseStats(p) {
+  let done=0; p.skills.forEach(s=>{if(state[s.name])done++;});
+  return {done,total:p.skills.length,pct:p.skills.length?Math.round(done/p.skills.length*100):0};
+}
+function currentRankTier(pct) {
+  let r=RANK_TIERS[0]; for(const rr of RANK_TIERS){if(pct>=rr.min)r=rr;} return r;
+}
+
+function buildSidebar() {
+  document.getElementById('sidebar').innerHTML =
+    `<div class="sidebar-label">GATE SELECTION</div>` +
+    PHASES.map((p,i)=>{
+      const ps=phaseStats(p);
+      return `<button class="gate-btn ${i===activePhase?'active':''}" onclick="switchPhase(${i})"
+        style="color:${p.rankColor}; border-left-color:${i===activePhase?p.rankColor:'transparent'}">
+        <div class="gb-rank">${p.rank}</div>
+        <div class="gb-name">${p.name}</div>
+        <div class="gb-progress">${ps.done}/${ps.total} CLEARED</div>
+        <div class="gb-bar" style="background:${p.rankColor}22">
+          <div class="gb-bar-fill" style="width:${ps.pct}%;background:${p.rankColor}"></div>
+        </div>
+      </button>`;
+    }).join('');
+}
+
+function buildContent() {
+  const p = PHASES[activePhase];
+  const ps = phaseStats(p);
+  const col = p.rankColor;
+
+  const skillsHtml = p.skills.map((s,i)=>{
+    const done=!!state[s.name];
+    return `<div class="skill-row ${done?'done':''}" style="color:${col}" onclick="toggleSkill('${s.name.replace(/'/g,"\\'")}',this)">
+      <div class="skill-num" style="color:${col}88">${String(i+1).padStart(2,'0')}</div>
+      <div class="skill-checkbox">${done?'&#x2713;':''}</div>
+      <div class="skill-content">
+        <div class="sc-name">${s.name}</div>
+        <div class="sc-desc">${s.desc}</div>
+      </div>
+      <div class="skill-diff-tag diff-${s.diff}">${s.diff.toUpperCase()}</div>
+    </div>`;
+  }).join('');
+
+  const resHtml = p.resources.map(r=>
+    `<a class="res-card" href="${r.url}" target="_blank" rel="noopener" style="color:${col}">
+      <span class="rc-arrow">&#x276F;</span>${r.name}
+    </a>`
+  ).join('');
+
+  document.getElementById('content').innerHTML = `
+    <div class="gate-header">
+      <div class="gate-portal" style="border-color:${col};color:${col};box-shadow:0 0 30px ${col}22">
+        <div class="portal-rank">${p.rank}</div>
+        <div class="portal-label">RANK</div>
+      </div>
+      <div class="gate-info" style="color:${col}">
+        <div class="gi-rank-label">GATE RANK ${p.rank} &nbsp;|&nbsp; PHASE ${activePhase+1} OF 5</div>
+        <h2 style="color:${col};text-shadow:0 0 20px ${col}44">${p.name}</h2>
+        <div class="gi-sub">${p.subtitle}</div>
+        <div class="gate-progress-row" style="color:${col}">
+          <div class="gate-progress-track">
+            <div class="gate-progress-fill" style="width:${ps.pct}%;background:${col}"></div>
+          </div>
+          <div class="gate-progress-pct">${ps.done} / ${ps.total} &nbsp; ${ps.pct}%</div>
+          <div class="gate-status-badge" style="color:${col};border-color:${col}44">${ps.done===ps.total?'CLEARED':'IN PROGRESS'}</div>
+        </div>
+      </div>
+    </div>
+    <div class="skills-section-label">OBJECTIVES</div>
+    ${skillsHtml}
+    <div class="resources-section">
+      <div class="res-section-label">TRAINING ARCHIVES</div>
+      <div class="res-cards">${resHtml}</div>
+    </div>
+  `;
+}
+
+function updateGlobal() {
+  const {total,done,pct} = totalStats();
+  document.getElementById('tCleared').textContent = `${done}/${total}`;
+  document.getElementById('tPct').textContent = pct+'%';
+  document.getElementById('gStrip').style.width = pct+'%';
+  const r = currentRankTier(pct);
+  const el = document.getElementById('tRank');
+  el.textContent = r.rank;
+}
+
+function render() { updateGlobal(); buildSidebar(); buildContent(); }
+function switchPhase(i) { activePhase=i; render(); }
+
+function toggleSkill(name, row) {
+  const wasDone = !!state[name];
+  state[name] = !wasDone;
+  save();
+
+  row.classList.toggle('done', !wasDone);
+  row.querySelector('.skill-checkbox').innerHTML = !wasDone?'&#x2713;':'';
+  row.querySelector('.sc-name').style.color = !wasDone?'var(--green)':'';
+
+  const p = PHASES[activePhase];
+  const ps = phaseStats(p);
+  const fill = document.querySelector('.gate-progress-fill');
+  if(fill) fill.style.width = ps.pct+'%';
+  const pctEl = document.querySelector('.gate-progress-pct');
+  if(pctEl) pctEl.textContent = `${ps.done} / ${ps.total}   ${ps.pct}%`;
+  const badge = document.querySelector('.gate-status-badge');
+  if(badge) badge.textContent = ps.done===ps.total?'CLEARED':'IN PROGRESS';
+
+  if(!wasDone && ps.done===ps.total) {
+    const notifBox = document.getElementById('notifBox');
+    notifBox.style.borderColor = p.rankColor;
+    notifBox.style.color = p.rankColor;
+    document.getElementById('notifMsg').innerHTML =
+      `RANK <span class="hl">${p.rank}</span> GATE — <span class="hl">${p.name}</span> — HAS BEEN CLEARED`;
+    document.getElementById('notifSub').textContent = `ALL ${ps.total} OBJECTIVES COMPLETED`;
+    document.getElementById('notif').classList.add('show');
+  }
+
+  updateGlobal();
+  buildSidebar();
+}
+
+function closeNotif() { document.getElementById('notif').classList.remove('show'); }
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Mastery Roadmap — Hexon</title>
+<style>
+  :root {
+    --bg: #080b14;
+    --surface: #0d1221;
+    --surface2: #131929;
+    --border: #1e2d4a;
+    --accent: #00d4ff;
+    --accent2: #7b5cff;
+    --accent3: #ff6b6b;
+    --accent4: #00ff9d;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --gold: #f59e0b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 600px 400px at 20% 20%, rgba(0,212,255,0.04) 0%, transparent 70%),
+      radial-gradient(ellipse 500px 400px at 80% 80%, rgba(123,92,255,0.05) 0%, transparent 70%),
+      radial-gradient(ellipse 400px 300px at 50% 50%, rgba(0,255,157,0.02) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container { max-width: 960px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
+
+  /* Header */
+  header {
+    padding: 48px 0 32px;
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 40px;
+  }
+  .crown { font-size: 48px; margin-bottom: 12px; animation: float 3s ease-in-out infinite; }
+  @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+  header h1 {
+    font-size: 2.4rem;
+    font-weight: 800;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 50%, var(--accent4) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 8px;
+  }
+  header p { color: var(--muted); font-size: 1rem; }
+  .name-tag {
+    display: inline-block;
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    font-weight: 700;
+  }
+
+  /* Progress bar */
+  .global-progress {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px 28px;
+    margin-bottom: 40px;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+  }
+  .progress-label { font-weight: 700; font-size: 0.9rem; white-space: nowrap; color: var(--muted); }
+  .progress-track {
+    flex: 1;
+    height: 8px;
+    background: var(--border);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 99px;
+    transition: width 0.6s cubic-bezier(0.4,0,0.2,1);
+    width: 0%;
+  }
+  .progress-pct { font-weight: 800; font-size: 1.1rem; color: var(--accent); min-width: 48px; text-align: right; }
+  .progress-rank {
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 99px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  /* Phase sections */
+  .phase {
+    margin-bottom: 32px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    transition: border-color 0.3s;
+  }
+  .phase:hover { border-color: rgba(0,212,255,0.3); }
+  .phase-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 20px 24px;
+    cursor: pointer;
+    user-select: none;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+  }
+  .phase-icon {
+    width: 44px; height: 44px;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+  .phase-meta { flex: 1; }
+  .phase-title { font-size: 1.05rem; font-weight: 700; margin-bottom: 2px; }
+  .phase-subtitle { font-size: 0.78rem; color: var(--muted); }
+  .phase-progress-mini {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 0.78rem; color: var(--muted); font-weight: 600;
+  }
+  .phase-toggle { color: var(--muted); transition: transform 0.3s; font-size: 12px; }
+  .phase.collapsed .phase-toggle { transform: rotate(-90deg); }
+
+  .phase-body { padding: 16px 24px 20px; }
+  .phase.collapsed .phase-body { display: none; }
+
+  /* Skill cards */
+  .skills-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 10px;
+  }
+  .skill-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px;
+    border-radius: 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .skill-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .skill-card:hover { border-color: rgba(0,212,255,0.3); transform: translateY(-1px); }
+  .skill-card.done { border-color: rgba(0,255,157,0.3); background: rgba(0,255,157,0.04); }
+  .skill-card.done::before { background: rgba(0,255,157,0.03); opacity: 1; }
+  .skill-check {
+    width: 20px; height: 20px;
+    border-radius: 6px;
+    border: 2px solid var(--border);
+    flex-shrink: 0;
+    margin-top: 1px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px;
+    transition: all 0.2s;
+  }
+  .skill-card.done .skill-check {
+    background: var(--accent4);
+    border-color: var(--accent4);
+    color: #000;
+  }
+  .skill-text { flex: 1; }
+  .skill-name { font-size: 0.88rem; font-weight: 600; margin-bottom: 3px; }
+  .skill-desc { font-size: 0.75rem; color: var(--muted); line-height: 1.4; }
+  .skill-badge {
+    font-size: 0.65rem;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 99px;
+    flex-shrink: 0;
+    align-self: flex-start;
+    margin-top: 2px;
+  }
+
+  /* Resources section */
+  .resources-section { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 16px; }
+  .resources-title { font-size: 0.8rem; font-weight: 700; color: var(--muted); margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .resources-list { display: flex; flex-wrap: wrap; gap: 8px; }
+  .resource-chip {
+    font-size: 0.75rem;
+    padding: 5px 12px;
+    border-radius: 99px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text);
+    text-decoration: none;
+    transition: all 0.2s;
+    cursor: default;
+  }
+  .resource-chip span { margin-right: 4px; }
+
+  /* Rank badges */
+  .rank-section {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 12px;
+    margin-bottom: 40px;
+  }
+  .rank-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    text-align: center;
+    transition: all 0.3s;
+    opacity: 0.4;
+  }
+  .rank-card.unlocked { opacity: 1; border-color: var(--gold); box-shadow: 0 0 20px rgba(245,158,11,0.1); }
+  .rank-card .rank-icon { font-size: 28px; margin-bottom: 6px; }
+  .rank-card .rank-name { font-size: 0.78rem; font-weight: 700; }
+  .rank-card .rank-req { font-size: 0.65rem; color: var(--muted); margin-top: 2px; }
+
+  /* Footer */
+  footer { text-align: center; padding: 32px 0 48px; color: var(--muted); font-size: 0.8rem; }
+  footer strong { color: var(--accent); }
+
+  /* Colors for phases */
+  .p1 .phase-icon { background: rgba(0,212,255,0.1); color: var(--accent); }
+  .p2 .phase-icon { background: rgba(123,92,255,0.1); color: var(--accent2); }
+  .p3 .phase-icon { background: rgba(255,107,107,0.1); color: var(--accent3); }
+  .p4 .phase-icon { background: rgba(0,255,157,0.1); color: var(--accent4); }
+  .p5 .phase-icon { background: rgba(245,158,11,0.1); color: var(--gold); }
+
+  .badge-free { background: rgba(0,212,255,0.1); color: var(--accent); }
+  .badge-paid { background: rgba(245,158,11,0.1); color: var(--gold); }
+  .badge-practice { background: rgba(0,255,157,0.1); color: var(--accent4); }
+
+  .section-label {
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 16px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="crown">👑</div>
+    <h1>AI Mastery Roadmap</h1>
+    <p>Built for <span class="name-tag">Hexon</span> — your path from zero to top of the food chain</p>
+  </header>
+
+  <div class="global-progress">
+    <div class="progress-label">Overall Progress</div>
+    <div class="progress-track">
+      <div class="progress-fill" id="globalBar"></div>
+    </div>
+    <div class="progress-pct" id="globalPct">0%</div>
+    <div class="progress-rank" id="globalRank">🥚 Beginner</div>
+  </div>
+
+  <!-- Rank Milestones -->
+  <div class="section-label">Ranks — unlock as you go</div>
+  <div class="rank-section" id="ranks">
+    <div class="rank-card" data-min="0">
+      <div class="rank-icon">🥚</div>
+      <div class="rank-name">Beginner</div>
+      <div class="rank-req">Start here</div>
+    </div>
+    <div class="rank-card" data-min="15">
+      <div class="rank-icon">🌱</div>
+      <div class="rank-name">Apprentice</div>
+      <div class="rank-req">15% done</div>
+    </div>
+    <div class="rank-card" data-min="30">
+      <div class="rank-icon">⚡</div>
+      <div class="rank-name">Practitioner</div>
+      <div class="rank-req">30% done</div>
+    </div>
+    <div class="rank-card" data-min="50">
+      <div class="rank-icon">🔥</div>
+      <div class="rank-name">Engineer</div>
+      <div class="rank-req">50% done</div>
+    </div>
+    <div class="rank-card" data-min="70">
+      <div class="rank-icon">🚀</div>
+      <div class="rank-name">Expert</div>
+      <div class="rank-req">70% done</div>
+    </div>
+    <div class="rank-card" data-min="90">
+      <div class="rank-icon">👑</div>
+      <div class="rank-name">Top of Chain</div>
+      <div class="rank-req">90% done</div>
+    </div>
+  </div>
+
+  <!-- Phase 1 -->
+  <div class="phase p1" id="phase-1">
+    <div class="phase-header" onclick="togglePhase('phase-1')">
+      <div class="phase-icon">🧮</div>
+      <div class="phase-meta">
+        <div class="phase-title">Phase 1 — Math & Programming Foundations</div>
+        <div class="phase-subtitle">The bedrock every AI master is built on</div>
+      </div>
+      <div class="phase-progress-mini" id="prog-phase-1">0/8</div>
+      <div class="phase-toggle">▼</div>
+    </div>
+    <div class="phase-body">
+      <div class="skills-grid">
+        <div class="skill-card" onclick="toggle(this)">
+          <div class="skill-check"></div>
+          <div class="skill-text">
+            <div class="skill-name">Python Basics</div>
+            <div class="skill-desc">Variables, loops, functions, data structures. The language of AI.</div>
+          </div>
+          <div class="skill-badge badge-free">Free</div>
+        </div>
+        <div class="skill-card" onclick="toggle(this)">
+          <div class="skill-check"></div>
+          <div class="skill-text">
+            <div class="skill-name">Linear Algebra</div>
+            <div class="skill-desc">Vectors, matrices, dot products, eigenvalues — the math under every model.</div>
+          </div>
+          <div class="skill-badge badge-free">Free</div>
+        </div>
+        <div class="skill-card" onclick="toggle(this)">
+          <div class="skill-check"></div>
+          <div class="skill-text">
+            <div class="skill-name">Calculus & Derivatives</div>
+            <div class="skill-desc">Gradients and partial derivatives — how models learn to improve.</div>
+          </div>
+          <div class="skill-badge badge-free">Free</div>
+        </div>
+        <div class="skill-card" onclick="toggle(this)">
+          <div class="skill-check"></div>
+          <div class="skill-text">
+            <div class="skill-name">Statistics & Probability</div>
+            <div class="skill-desc">Distributions, Bayes theorem, expectation. The language of uncertainty.</div>
+          </div>
+          <div class="skill-badge badge-free">Free</div>
+        </div>
+        <div class="skill-card" onclick="toggle(this)">
+          <div class="skill-check"></div>
+          <div class="skill-text">
+            <div class="skill-name">NumPy & Pandas</div>
+            <div class="skill-desc">Numerical arrays and data frames — how you work with data in code.</div>
+          </div>
+          <div class="skill-badge badge-free">Free</div>
+        </div>
+        <div class="skill-card" onclick="toggle(this)">
+          <div class="skill-check"></div>
+          <div class="skill-text">
+            <div class="skill-name">Matplotlib & Seaborn</div>
+            <div class="skill-desc">Visualize your data — charts, distributions, correlations.</div>
+          </div>
+          <div class="skill-badge badge-free">Free</div>
+        </div>
+        <div class="skill-card" onclick="toggle(this)">
+          <div class="skill-check"></div>
+          <div class="skill-text">
+            <div class="skill-name">Git & GitHub</div>
+            <div class="skill-desc">Version control — every serious AI project lives in a repo.</div>
+          </div>
+          <div class="skill-badge badge-free">Free</div>
+        </div>
+        <div class="skill-card" onclick="toggle(this)">
+          <div class="skill-check"></div>
+          <div class="skill-text">
+            <div class="skill-name">Jupyter Notebooks</div>
+            <div class="skill-desc">The go-to environment for exploratory AI work and prototyping.</div>
+          </div>
+          <div class="skill-badge badge-free">Free</div>
+        </div>
+      </div>
+      <div class="resources-section">
+        <div class="resources-title">Top Resources</div>
+        <div class="resources-list">
+          <div class="resource-chip"><span>📚</span>3Blue1Brown — Linear Algebra series (YouTube)</div>
+          <div class="resource-chip"><span>🐍</span>Python.org official tutorial</div>
+          <div class="resource-chip"><span>📊</span>Khan Academy — Statistics</div>
+          <div class="resource-chip"><span>⚡</span>fast.ai — Practical Deep Learning (free)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Phase 2 -->
+  <div class="phase p2" id="phase-2">
+    <div class="phase-header" onclick="togglePhase('phase-2')">
+      <div class="phase-icon">🤖</div>
+      <div class="phase-meta">
+        <div class="phase-title">Phase 2 — Classical Machine Learning</div>
+        <div class="phase-subtitle">The algorithms that started the AI revolution</div>
+      </div>
+      <div class="phase-progress-mini" id="prog-phase-2">0/9</div>
+      <div class="phase-toggle">▼</div>
+    </div>
+    <div class="phase-body">
+      <div class="skills-grid">
+        <div class="skill-card" onclick="toggle(this)">
+          <div class="skill-check"></div>
+          <div class="skill-text">
+            <div class="skill-name">Supervised Learning</div>
+            <div class="skill-desc">Regression, classification — learning from labeled examples.</div>
+          </div>
+          <div class="skill-badge badge-free">Free</div>
+        </div>
+        <div class="skill-card" onclick="toggle(this)">
+          <div class="skill-check"></div>
+          <div class="skill-text">
+            <div class="skill-name">Decision Trees & Random Forests</div>
+            <div class="skill-desc">Powerful ensemble methods that dominate tabular data tasks.</div>
+          </div>
+          <div class="skill-badge badge-free">Free</div>
+        </div>
+        <div class="skill-card" onclick="toggle(this)">
+          <div class="skill-check"></div>
+          <div class="skill-text">
+            <div class="skill-name">Gradient Boosting (XGBoost)</div>
+            <div class="skill-desc">The algorithm that wins Kaggle competitions. Must-know.</div>
+          </div>
+          <div class="skill-badge badge-free">Free</div>
+        </div>
+        <div class="skill-card" onclick="toggle(this)">
+          <div class="skill-check"></div>
+          <div class="skill-text">
+            <div class="skill-name">Unsupervised Learning</div>
+            <div class="skill-desc">K-means, DBSCAN, PCA — finding patterns without labels.</div>
+          </div>
+          <div class="skill-badge badge-free">Free</div>
+        </div>
+        <div class="skill-card" onclick="toggle(this)">
+          <div class="skill-check"></div>
+          <div class="skill-text">
+            <div class="skill-name">Model Evaluation</div>
+            <div class="skill-desc">Cross-validation, confusion matrix, precision/recall, AUC-ROC.</div>
+          </div>
+          <div class="skill-badge badge-free">Free</div>
+        </div>
+        <div class="skill-card" onclick="toggle(this)">
+          <div class="skill-check"></div>
+          <div class="skill-text">
+            <div class="skill-name">Feature Engineering</div>
+            <div class="skill-desc">Creating better inputs from raw data — often more impactful than the model.</div>
+          </div>
+          <div class="skill-badge badge-practice">Practice</div>
+        </div>
+        <div class="skill-card" onclick="toggle(this)">
+          <div class="skill-check"></div>
+          <div class="skill-text">
+            <div class="skill-name">scikit-learn Mastery</div>
+            <div class="skill-desc">The Python ML library. Pipelines, preprocessing, model selection.</div>
+          </div>
+          <div class="skill-badge badge-free">Free</div>
+        </div>
+        <div class="skill-card" onclick="toggle(this)">
+          <div class="skill-check"></div>
+          <div class="skill-text">
+            <div class="skill-name">Hyperparameter Tuning</div>
+            <div class="skill-desc">Grid search, random search, Bayesian optimization to squeeze out performance.</div>
+          </div>
+          <div class="skill-badge badge-free">Free</div>
+        </div>
+        <div class="skill-card" onclick="toggle(this)">
+          <div class="skill-check"></div>
+          <div class="skill-text">
+            <div class="skill-name">First Kaggle Competition</div>
+            <div class="skill-desc">Titanic or House Prices — prove your skills on real data.</div>
+          </div>
+          <div class="skill-badge badge-practice">Practice</div>
+        </div>
+      </div>
+      <div class="resources-section">
+        <div class="resources-title">Top Resources</div>
+        <div class="resources-list">
+          <div class="resource-chip"><span>🎓</span>Andrew Ng — ML Specialization (Coursera)</div>
+          <div class="resource-chip"><span>📖</span>Hands-On Machine Learning (Géron)</div>
+          <div class="resource-chip"><span>🏆</span>kaggle.com — free courses + competitions</div>
+          <div class="resource-chip"><span>📚</span>scikit-learn docs</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Phase 3 -->
+  <div class="phase p3" id="phase-3">
+    <div class="phase-header" onclick="togglePhase('phase-3')">
+      <div class="phase-icon">🧠</div>
+      <div class="phase-meta">
+        <div class="phase-title">Phase 3 — Deep Learning</div>
+        <div class="phase-subtitle">Neural networks, the engine behind modern AI</div>
+      </div>
+      <div class="phase-progress-mini" id="prog-phase-3">0/10</div>
+      <div class="phase-toggle">▼</div>
+    </div>
+    <div class="phase-body">
+      <div class="skills-grid">
+        <div class="skill-card" onclick="toggle(this)">
+          <div class="skill-check"></div>
+          <div class="skill-text">
+            <div class="skill-name">Neural Network Fundamentals</div>
+            <div class="skill-desc">Neurons, layers, activations, forward pass, backpropagation.</div>
+          </div>
+          <div class="skill-badge badge-free">Free</div>
+        </div>
+        <div class="skill-card" onclick="toggle(this)">
+          <div class="skill-check"></div>
+          <div class="skill-text">
+            <div class="skill-name">PyTorch</div>
+            <div class="skill-desc">The framework of choice for research and state-of-the-art models.</div>
+          </div>
+          <div class="skill-badge badge-free">Free</div>
+        </div>
+        <div class="skill-card" onclick="toggle(this)">
+          <div class="skill-check"></div>
+          <div class="skill-text">
+            <div class="skill-name">Convolutional Networks (CNNs)</div>
+            <div class="skill-desc">Image recognition, object detection — computer vision foundations.</div>
+          </div>
+          <div class="skill-badge badge-free">Free</div>
+        </div>
+        <div class="skill-card" onclick="toggle(this)">
+          <div class="skill-check"></div>
+          <div class="skill-text">
+            <div class="skill-name">Recurrent Networks (RNNs / LSTMs)</div>
+            <div class="skill-desc">Sequential data — text, time series, audio.</div>
+          </div>
+          <div class="skill-badge badge-free">Free</div>
+        </div>
+        <div class="skill-card" onclick="toggle(this)">
+          <div class="skill-check"></div>
+          <div class="skill-text">
+            <div class="skill-name">Transfer Learning</div>
+            <div class="skill-desc">Start from a pretrained model, fine-tune to your task. 10x faster results.</div>
+          </div>
+          <div class="skill-badge badge-free">Free</div>
+        </div>
+        <div class="skill-card" onclick="toggle(this)">
+          <div class="skill-check"></div>
+          <div class="skill-text">
+            <div class="skill-name">Regularization Techniques</div>
+            <div class="skill-desc">Dropout, batch norm, weight decay — stop overfitting.</div>
+          </div>
+          <div class="skill-badge badge-free">Free</div>
+        </div>
+        <div class="skill-card" onclick="toggle(this)">
+          <div class="skill-check"></div>
+          <div class="skill-text">
+            <div class="skill-name">Optimizers Deep Dive</div>
+            <div class="skill-desc">SGD, Adam, AdamW, learning rate schedules.</div>
+          </div>
+          <div class="skill-badge badge-free">Free</div>
+        </div>
+        <div class="skill-card" onclick="toggle(this)">
+          <div class="skill-check"></div>
+          <div class="skill-text">
+            <div class="skill-name">GPU Training & CUDA</div>
+            <div class="skill-desc">Train 100x faster on a GPU. Understanding CUDA basics is crucial.</div>
+          </div>
+          <div class="skill-badge badge-free">Free</div>
+        </div>
+        <div class="skill-card" onclick="toggle(this)">
+          <div class="skill-check"></div>
+          <div class="skill-text">
+            <div class="skill-name">Generative Adversarial Networks</div>
+            <div class="skill-desc">GANs — generate images, audio, data. Creative AI foundations.</div>
+          </div>
+          <div class="skill-badge badge-free">Free</div>
+        </div>
+        <div class="skill-card" onclick="toggle(this)">
+          <div class="skill-check"></div>
+          <div class="skill-text">
+            <div class="skill-name">Build an End-to-End DL Project</div>
+            <div class="skill-desc">Train, evaluate, deploy a real deep learning model from scratch.</div>
+          </div>
+          <div class="skill-badge badge-practice">Practice</div>
+        </div>
+      </div>
+      <div class="resources-section">
+        <div class="resources-title">Top Resources</div>
+        <div class="resources-list">
+          <div class="resource-chip"><span>🔥</span>fast.ai Part 1 & 2 (free, world-class)</div>
+          <div class="resource-chip"><span>📖</span>Deep Learning (Goodfellow et al.) — free PDF</div>
+          <div class="resource-chip"><span>🎓</span>deeplearning.ai Specialization</div>
+          <div class="resource-chip"><span>⚡</span>PyTorch official tutorials</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Phase 4 -->
+  <div class="phase p4" id="phase-4">
+    <div class="phase-header" onclick="togglePhase('phase-4')">
+      <div class="phase-icon">💬</div>
+      <div class="phase-meta">
+        <div class="phase-title">Phase 4 — LLMs & Generative AI</div>
+        <div class="phase-subtitle">The frontier — where the biggest impact is happening right now</div>
+      </div>
+      <div class="phase-progress-mini" id="prog-phase-4">0/10</div>
+      <div class="phase-toggle">▼</div>
+    </div>
+    <div class="phase-body">
+      <div class="skills-grid">
+        <div class="skill-card" onclick="toggle(this)">
+          <div class="skill-check"></div>
+          <div class="skill-text">
+            <div class="skill-name">Transformer Architecture</div>
+            <div class="skill-desc">Attention is All You Need — understand the architecture powering GPT, Claude, Gemini.</div>
+          </div>
+          <div class="skill-badge badge-free">Free</div>
+        </div>
+        <div class="skill-card" onclick="toggle(this)">
+          <div class="skill-check"></div>
+          <div class="skill-text">
+            <div class="skill-name">Tokenization & Embeddings</div>
+            <div class="skill-desc">How text becomes numbers and meaning becomes geometry.</div>
+          </div>
+          <div class="skill-badge badge-free">Free</div>
+        </div>
+        <div class="skill-card" onclick="toggle(this)">
+          <div class="skill-check"></div>
+          <div class="skill-text">
+            <div class="skill-name">Prompt Engineering</div>
+            <div class="skill-desc">Chain-of-thought, few-shot, system prompts — getting the most from LLMs.</div>
+          </div>
+          <div class="skill-badge badge-free">Free</div>
+        </div>
+        <div class="skill-card" onclick="toggle(this)">
+          <div class="skill-check"></div>
+          <div class="skill-text">
+            <div class="skill-name">RAG (Retrieval-Augmented Generation)</div>
+            <div class="skill-desc">Connect LLMs to external knowledge bases. Power most AI products.</div>
+          </div>
+          <div class="skill-badge badge-free">Free</div>
+        </div>
+        <div class="skill-card" onclick="toggle(this)">
+          <div class="skill-check"></div>
+          <div class="skill-text">
+            <div class="skill-name">Fine-Tuning LLMs</div>
+            <div class="skill-desc">Adapt open-source models (Llama, Mistral) to your domain with LoRA.</div>
+          </div>
+          <div class="skill-badge badge-free">Free</div>
+        </div>
+        <div class="skill-card" onclick="toggle(this)">
+          <div class="skill-check"></div>
+          <div class="skill-text">
+            <div class="skill-name">Vector Databases</div>
+            <div class="skill-desc">Pinecone, Weaviate, Chroma — semantic search infrastructure.</div>
+          </div>
+          <div class="skill-badge badge-free">Free</div>
+        </div>
+        <div class="skill-card" onclick="toggle(this)">
+          <div class="skill-check"></div>
+          <div class="skill-text">
+            <div class="skill-name">LangChain / LlamaIndex</div>
+            <div class="skill-desc">Frameworks for building LLM-powered applications rapidly.</div>
+          </div>
+          <div class="skill-badge badge-free">Free</div>
+        </div>
+        <div class="skill-card" onclick="toggle(this)">
+          <div class="skill-check"></div>
+          <div class="skill-text">
+            <div class="skill-name">AI Agents</div>
+            <div class="skill-desc">Agentic loops, tool use, memory, planning — autonomous AI systems.</div>
+          </div>
+          <div class="skill-badge badge-free">Free</div>
+        </div>
+        <div class="skill-card" onclick="toggle(this)">
+          <div class="skill-check"></div>
+          <div class="skill-text">
+            <div class="skill-name">Diffusion Models</div>
+            <div class="skill-desc">How Stable Diffusion, DALL-E, Sora work under the hood.</div>
+          </div>
+          <div class="skill-badge badge-free">Free</div>
+        </div>
+        <div class="skill-card" onclick="toggle(this)">
+          <div class="skill-check"></div>
+          <div class="skill-text">
+            <div class="skill-name">Build an LLM App</div>
+            <div class="skill-desc">Ship a real product using an LLM API — a chatbot, tool, or agent.</div>
+          </div>
+          <div class="skill-badge badge-practice">Practice</div>
+        </div>
+      </div>
+      <div class="resources-section">
+        <div class="resources-title">Top Resources</div>
+        <div class="resources-list">
+          <div class="resource-chip"><span>📄</span>Attention Is All You Need (original paper)</div>
+          <div class="resource-chip"><span>🤗</span>Hugging Face courses (free)</div>
+          <div class="resource-chip"><span>🎓</span>Andrej Karpathy — Neural Nets: Zero to Hero</div>
+          <div class="resource-chip"><span>📚</span>LangChain docs + cookbook</div>
+          <div class="resource-chip"><span>🔬</span>Anthropic research blog</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Phase 5 -->
+  <div class="phase p5" id="phase-5">
+    <div class="phase-header" onclick="togglePhase('phase-5')">
+      <div class="phase-icon">🏆</div>
+      <div class="phase-meta">
+        <div class="phase-title">Phase 5 — AI Engineering & Research</div>
+        <div class="phase-subtitle">Elite-level skills that put you at the top of the food chain</div>
+      </div>
+      <div class="phase-progress-mini" id="prog-phase-5">0/9</div>
+      <div class="phase-toggle">▼</div>
+    </div>
+    <div class="phase-body">
+      <div class="skills-grid">
+        <div class="skill-card" onclick="toggle(this)">
+          <div class="skill-check"></div>
+          <div class="skill-text">
+            <div class="skill-name">MLOps & Model Deployment</div>
+            <div class="skill-desc">Docker, FastAPI, cloud deployment — taking models to production.</div>
+          </div>
+          <div class="skill-badge badge-free">Free</div>
+        </div>
+        <div class="skill-card" onclick="toggle(this)">
+          <div class="skill-check"></div>
+          <div class="skill-text">
+            <div class="skill-name">Model Optimization</div>
+            <div class="skill-desc">Quantization, pruning, distillation — faster and smaller models.</div>
+          </div>
+          <div class="skill-badge badge-free">Free</div>
+        </div>
+        <div class="skill-card" onclick="toggle(this)">
+          <div class="skill-check"></div>
+          <div class="skill-text">
+            <div class="skill-name">Distributed Training</div>
+            <div class="skill-desc">Train on multiple GPUs/nodes. How big labs train frontier models.</div>
+          </div>
+          <div class="skill-badge badge-free">Free</div>
+        </div>
+        <div class="skill-card" onclick="toggle(this)">
+          <div class="skill-check"></div>
+          <div class="skill-text">
+            <div class="skill-name">RLHF & Alignment</div>
+            <div class="skill-desc">Reinforcement learning from human feedback — how ChatGPT was trained.</div>
+          </div>
+          <div class="skill-badge badge-free">Free</div>
+        </div>
+        <div class="skill-card" onclick="toggle(this)">
+          <div class="skill-check"></div>
+          <div class="skill-text">
+            <div class="skill-name">Reading & Implementing Papers</div>
+            <div class="skill-desc">ArXiv fluency — read, understand, reproduce research results.</div>
+          </div>
+          <div class="skill-badge badge-practice">Practice</div>
+        </div>
+        <div class="skill-card" onclick="toggle(this)">
+          <div class="skill-check"></div>
+          <div class="skill-text">
+            <div class="skill-name">AI Safety Fundamentals</div>
+            <div class="skill-desc">Alignment, interpretability, red-teaming — understanding AI risks.</div>
+          </div>
+          <div class="skill-badge badge-free">Free</div>
+        </div>
+        <div class="skill-card" onclick="toggle(this)">
+          <div class="skill-check"></div>
+          <div class="skill-text">
+            <div class="skill-name">Open Source Contributions</div>
+            <div class="skill-desc">Contribute to PyTorch, HuggingFace, LangChain — build credibility.</div>
+          </div>
+          <div class="skill-badge badge-practice">Practice</div>
+        </div>
+        <div class="skill-card" onclick="toggle(this)">
+          <div class="skill-check"></div>
+          <div class="skill-text">
+            <div class="skill-name">Publish Original Work</div>
+            <div class="skill-desc">Blog post, paper, or GitHub project. Build your public AI portfolio.</div>
+          </div>
+          <div class="skill-badge badge-practice">Practice</div>
+        </div>
+        <div class="skill-card" onclick="toggle(this)">
+          <div class="skill-check"></div>
+          <div class="skill-text">
+            <div class="skill-name">Specialize & Dominate</div>
+            <div class="skill-desc">Pick your niche: robotics, vision, NLP, bio-AI — go deeper than everyone else.</div>
+          </div>
+          <div class="skill-badge badge-practice">Practice</div>
+        </div>
+      </div>
+      <div class="resources-section">
+        <div class="resources-title">Top Resources</div>
+        <div class="resources-list">
+          <div class="resource-chip"><span>🔬</span>ArXiv.org — ML papers daily</div>
+          <div class="resource-chip"><span>🤗</span>HuggingFace Hub — models, datasets, spaces</div>
+          <div class="resource-chip"><span>📺</span>Yannic Kilcher — paper explanations (YouTube)</div>
+          <div class="resource-chip"><span>🏫</span>Stanford CS229, CS231n, CS224n (free online)</div>
+          <div class="resource-chip"><span>💬</span>EleutherAI Discord — open research community</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    Built for <strong>Hexon</strong> · Click any skill to mark it done · Progress saves in your browser · Stay consistent, stay hungry 👑
+  </footer>
+
+</div>
+
+<script>
+  const STORAGE_KEY = 'hexon_ai_roadmap_v1';
+
+  // Load saved state
+  function loadState() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch { return {}; }
+  }
+  function saveState(state) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+  }
+
+  let state = loadState();
+
+  // Apply saved checks on load
+  document.querySelectorAll('.skill-card').forEach((card, i) => {
+    const key = getKey(card);
+    if (state[key]) card.classList.add('done');
+    if (state[key]) card.querySelector('.skill-check').textContent = '✓';
+  });
+
+  function getKey(card) {
+    return card.querySelector('.skill-name').textContent.trim();
+  }
+
+  function toggle(card) {
+    const isDone = card.classList.toggle('done');
+    const check = card.querySelector('.skill-check');
+    check.textContent = isDone ? '✓' : '';
+    const key = getKey(card);
+    state[key] = isDone;
+    saveState(state);
+    updateProgress();
+  }
+
+  function togglePhase(id) {
+    document.getElementById(id).classList.toggle('collapsed');
+  }
+
+  const phases = [
+    { id: 'phase-1', count: 8 },
+    { id: 'phase-2', count: 9 },
+    { id: 'phase-3', count: 10 },
+    { id: 'phase-4', count: 10 },
+    { id: 'phase-5', count: 9 },
+  ];
+  const total = phases.reduce((s, p) => s + p.count, 0);
+
+  const ranks = [
+    { min: 0,  label: '🥚 Beginner' },
+    { min: 15, label: '🌱 Apprentice' },
+    { min: 30, label: '⚡ Practitioner' },
+    { min: 50, label: '🔥 Engineer' },
+    { min: 70, label: '🚀 Expert' },
+    { min: 90, label: '👑 Top of Chain' },
+  ];
+
+  function updateProgress() {
+    let totalDone = 0;
+    phases.forEach(p => {
+      const cards = document.querySelectorAll(`#${p.id} .skill-card`);
+      let done = 0;
+      cards.forEach(c => { if (c.classList.contains('done')) done++; });
+      totalDone += done;
+      document.getElementById('prog-' + p.id).textContent = `${done}/${p.count}`;
+    });
+
+    const pct = Math.round((totalDone / total) * 100);
+    document.getElementById('globalBar').style.width = pct + '%';
+    document.getElementById('globalPct').textContent = pct + '%';
+
+    // Rank
+    let rank = ranks[0];
+    for (const r of ranks) { if (pct >= r.min) rank = r; }
+    document.getElementById('globalRank').textContent = rank.label;
+
+    // Update rank cards
+    document.querySelectorAll('.rank-card').forEach(card => {
+      const min = parseInt(card.dataset.min);
+      if (pct >= min) card.classList.add('unlocked');
+      else card.classList.remove('unlocked');
+    });
+  }
+
+  updateProgress();
+</script>
+</body>
+</html>

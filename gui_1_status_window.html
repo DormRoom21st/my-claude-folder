@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SYSTEM — AI STATUS</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap');
+
+:root {
+  --bg: #02050e;
+  --bg2: #060c1a;
+  --panel: rgba(4, 12, 30, 0.97);
+  --cyan: #00d4ff;
+  --cyan2: #0096cc;
+  --cyan-dim: rgba(0, 212, 255, 0.12);
+  --cyan-glow: rgba(0, 212, 255, 0.25);
+  --border: rgba(0, 180, 255, 0.45);
+  --border-dim: rgba(0, 120, 200, 0.25);
+  --text: #c8e8ff;
+  --text-dim: #4a7fa0;
+  --gold: #f0c040;
+  --green: #00ff9d;
+  --red: #ff4466;
+  --purple: #9b6fff;
+  --mono: 'Share Tech Mono', monospace;
+  --ui: 'Rajdhani', sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--ui);
+  min-height: 100vh;
+  overflow-x: hidden;
+  background-image:
+    radial-gradient(ellipse 800px 500px at 50% 0%, rgba(0,80,180,0.06) 0%, transparent 70%),
+    radial-gradient(ellipse 400px 400px at 10% 90%, rgba(0,50,120,0.04) 0%, transparent 60%);
+}
+
+/* Scanline overlay */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px);
+  pointer-events: none;
+  z-index: 999;
+}
+
+/* ─── CORNER BRACKET MIXIN ─── */
+.bracketed {
+  position: relative;
+  border: 1px solid var(--border);
+  background: var(--panel);
+}
+.bracketed::before, .bracketed::after,
+.bracketed .br, .bracketed .bl {
+  content: '';
+  position: absolute;
+  width: 14px; height: 14px;
+  border-color: var(--cyan);
+  border-style: solid;
+  z-index: 2;
+}
+.bracketed::before  { top:-2px; left:-2px;   border-width: 2px 0 0 2px; }
+.bracketed::after   { top:-2px; right:-2px;  border-width: 2px 2px 0 0; }
+.bracketed .br      { bottom:-2px; right:-2px; border-width: 0 2px 2px 0; }
+.bracketed .bl      { bottom:-2px; left:-2px;  border-width: 0 0 2px 2px; }
+
+/* ─── LAYOUT ─── */
+.shell {
+  max-width: 1060px;
+  margin: 0 auto;
+  padding: 32px 20px 60px;
+}
+
+/* ─── HEADER ─── */
+.sys-header {
+  text-align: center;
+  margin-bottom: 28px;
+  position: relative;
+}
+.sys-header .sys-label {
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  color: var(--cyan2);
+  letter-spacing: 0.3em;
+  margin-bottom: 6px;
+}
+.sys-header h1 {
+  font-size: 2.6rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--cyan);
+  text-shadow: 0 0 30px rgba(0,212,255,0.6), 0 0 60px rgba(0,212,255,0.2);
+  line-height: 1;
+}
+.sys-header .hunter-name {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--text-dim);
+  margin-top: 8px;
+  letter-spacing: 0.15em;
+}
+.sys-header .hunter-name span { color: var(--cyan); }
+
+/* ─── GLOBAL EXP BAR ─── */
+.exp-panel {
+  margin-bottom: 24px;
+  padding: 18px 24px;
+}
+.exp-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 10px;
+}
+.exp-label {
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  color: var(--text-dim);
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+}
+.exp-track {
+  flex: 1;
+  height: 10px;
+  background: rgba(0,80,140,0.3);
+  border: 1px solid var(--border-dim);
+  position: relative;
+  overflow: hidden;
+}
+.exp-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #0066aa, var(--cyan), #00ffcc);
+  width: 0%;
+  transition: width 0.8s cubic-bezier(0.4,0,0.2,1);
+  position: relative;
+}
+.exp-fill::after {
+  content: '';
+  position: absolute;
+  right: 0; top: 0; bottom: 0;
+  width: 4px;
+  background: white;
+  box-shadow: 0 0 8px white;
+}
+.exp-pct {
+  font-family: var(--mono);
+  font-size: 0.9rem;
+  color: var(--cyan);
+  min-width: 44px;
+  text-align: right;
+}
+.rank-display {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.rank-box {
+  text-align: center;
+}
+.rank-box .rank-label {
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  color: var(--text-dim);
+  letter-spacing: 0.15em;
+  margin-bottom: 2px;
+}
+.rank-box .rank-val {
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--cyan);
+  text-shadow: 0 0 20px var(--cyan);
+  line-height: 1;
+}
+.divider-v {
+  width: 1px;
+  height: 40px;
+  background: var(--border-dim);
+}
+.stats-row {
+  display: flex;
+  gap: 32px;
+}
+.stat-item { text-align: center; }
+.stat-item .stat-label {
+  font-family: var(--mono);
+  font-size: 0.55rem;
+  color: var(--text-dim);
+  letter-spacing: 0.15em;
+  margin-bottom: 1px;
+}
+.stat-item .stat-val {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text);
+}
+.stat-item .stat-val.done-col { color: var(--green); }
+
+/* ─── PHASE TABS ─── */
+.phase-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 16px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+.phase-tabs::-webkit-scrollbar { height: 2px; }
+.phase-tabs::-webkit-scrollbar-thumb { background: var(--border); }
+.phase-tab {
+  flex-shrink: 0;
+  padding: 9px 20px;
+  background: rgba(0,30,60,0.6);
+  border: 1px solid var(--border-dim);
+  color: var(--text-dim);
+  font-family: var(--ui);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: all 0.2s;
+  position: relative;
+  white-space: nowrap;
+}
+.phase-tab:hover {
+  border-color: var(--border);
+  color: var(--text);
+  background: rgba(0,50,100,0.6);
+}
+.phase-tab.active {
+  background: rgba(0,80,140,0.5);
+  border-color: var(--cyan);
+  color: var(--cyan);
+  box-shadow: 0 0 12px rgba(0,212,255,0.2);
+}
+.phase-tab .tab-rank {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 0.65rem;
+  margin-right: 6px;
+  color: inherit;
+  opacity: 0.7;
+}
+.phase-tab .tab-bar {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 2px;
+  background: var(--cyan);
+  transform: scaleX(0);
+  transition: transform 0.2s;
+}
+.phase-tab.active .tab-bar { transform: scaleX(1); }
+.phase-tab .tab-progress {
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  margin-left: 8px;
+  opacity: 0.6;
+}
+
+/* ─── MAIN CONTENT PANEL ─── */
+.content-panel {
+  padding: 24px;
+}
+.phase-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border-dim);
+}
+.phase-title-block .phase-rank-badge {
+  font-family: var(--mono);
+  font-size: 0.65rem;
+  color: var(--text-dim);
+  letter-spacing: 0.2em;
+  margin-bottom: 4px;
+}
+.phase-title-block h2 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--cyan);
+}
+.phase-title-block .phase-sub {
+  font-size: 0.8rem;
+  color: var(--text-dim);
+  margin-top: 3px;
+}
+.phase-exp-mini {
+  text-align: right;
+}
+.phase-exp-mini .mini-label {
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  color: var(--text-dim);
+  margin-bottom: 4px;
+  letter-spacing: 0.1em;
+}
+.phase-exp-mini .mini-track {
+  width: 140px;
+  height: 6px;
+  background: rgba(0,80,140,0.3);
+  border: 1px solid var(--border-dim);
+  overflow: hidden;
+}
+.phase-exp-mini .mini-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #0066aa, var(--cyan));
+  transition: width 0.5s;
+}
+.phase-exp-mini .mini-pct {
+  font-family: var(--mono);
+  font-size: 0.65rem;
+  color: var(--cyan);
+  margin-top: 3px;
+  text-align: right;
+}
+
+/* ─── SKILLS GRID ─── */
+.skills-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 8px;
+  margin-bottom: 24px;
+}
+.skill-card {
+  padding: 14px 16px;
+  background: rgba(0,20,50,0.5);
+  border: 1px solid var(--border-dim);
+  cursor: pointer;
+  transition: all 0.15s;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  position: relative;
+  overflow: hidden;
+}
+.skill-card::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 2px;
+  background: var(--cyan2);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.skill-card:hover { border-color: var(--border); background: rgba(0,40,80,0.5); }
+.skill-card:hover::before { opacity: 1; }
+.skill-card.done {
+  border-color: rgba(0,255,157,0.25);
+  background: rgba(0,255,157,0.04);
+}
+.skill-card.done::before { background: var(--green); opacity: 1; }
+
+.skill-chk {
+  width: 18px; height: 18px;
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+  margin-top: 2px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--mono);
+  font-size: 10px;
+  transition: all 0.15s;
+  background: rgba(0,20,50,0.8);
+}
+.skill-card.done .skill-chk {
+  background: var(--green);
+  border-color: var(--green);
+  color: #001a0a;
+  font-weight: 700;
+}
+.skill-body { flex: 1; min-width: 0; }
+.skill-name {
+  font-size: 0.88rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  margin-bottom: 3px;
+  color: var(--text);
+}
+.skill-card.done .skill-name { color: var(--green); }
+.skill-desc {
+  font-size: 0.73rem;
+  color: var(--text-dim);
+  line-height: 1.45;
+}
+.skill-diff {
+  font-family: var(--mono);
+  font-size: 0.58rem;
+  padding: 2px 7px;
+  border: 1px solid;
+  letter-spacing: 0.08em;
+  flex-shrink: 0;
+  align-self: flex-start;
+}
+.diff-Beginner    { border-color: rgba(0,212,255,0.4); color: var(--cyan); }
+.diff-Intermediate { border-color: rgba(155,111,255,0.4); color: var(--purple); }
+.diff-Advanced    { border-color: rgba(255,107,107,0.4); color: var(--red); }
+.diff-Project     { border-color: rgba(240,192,64,0.4); color: var(--gold); }
+
+/* ─── RESOURCES ─── */
+.resources-panel {
+  border-top: 1px solid var(--border-dim);
+  padding-top: 20px;
+}
+.res-header {
+  font-family: var(--mono);
+  font-size: 0.65rem;
+  color: var(--text-dim);
+  letter-spacing: 0.2em;
+  margin-bottom: 12px;
+}
+.res-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 6px;
+}
+.res-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: rgba(0,20,50,0.4);
+  border: 1px solid var(--border-dim);
+  color: var(--cyan2);
+  text-decoration: none;
+  font-size: 0.78rem;
+  font-weight: 500;
+  transition: all 0.15s;
+  letter-spacing: 0.02em;
+  line-height: 1.3;
+}
+.res-link:hover {
+  background: rgba(0,50,100,0.5);
+  border-color: var(--cyan);
+  color: var(--cyan);
+  box-shadow: 0 0 8px rgba(0,212,255,0.1);
+}
+.res-link .res-arrow {
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  flex-shrink: 0;
+  color: var(--text-dim);
+  transition: color 0.15s;
+}
+.res-link:hover .res-arrow { color: var(--cyan); }
+
+/* ─── SYSTEM NOTIFICATION ─── */
+.notif-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+.notif-overlay.show { opacity: 1; pointer-events: all; }
+.notif-box {
+  width: 340px;
+  padding: 0;
+  text-align: center;
+  animation: notif-in 0.3s cubic-bezier(0.4,0,0.2,1);
+}
+@keyframes notif-in {
+  from { transform: scale(0.9) translateY(-10px); opacity: 0; }
+  to   { transform: scale(1) translateY(0); opacity: 1; }
+}
+.notif-title-bar {
+  background: rgba(0,40,80,0.9);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.notif-icon {
+  width: 28px; height: 28px;
+  border: 2px solid var(--cyan);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--cyan);
+  flex-shrink: 0;
+}
+.notif-title-text {
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  color: var(--cyan);
+}
+.notif-body {
+  padding: 24px 24px 20px;
+  background: rgba(2,10,28,0.97);
+}
+.notif-msg {
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+.notif-msg .hl { color: var(--cyan); font-family: var(--mono); }
+.notif-sub {
+  font-family: var(--mono);
+  font-size: 0.65rem;
+  color: var(--text-dim);
+  margin-bottom: 20px;
+  letter-spacing: 0.1em;
+}
+.notif-btn {
+  padding: 10px 40px;
+  background: transparent;
+  border: 1px solid var(--cyan);
+  color: var(--cyan);
+  font-family: var(--ui);
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.notif-btn:hover {
+  background: rgba(0,212,255,0.1);
+  box-shadow: 0 0 20px rgba(0,212,255,0.2);
+}
+
+/* ─── RANK MILESTONE PANEL ─── */
+.milestones {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+.milestones::-webkit-scrollbar { height: 2px; }
+.milestone {
+  flex: 1;
+  min-width: 100px;
+  padding: 10px 12px;
+  background: rgba(0,10,30,0.8);
+  border: 1px solid var(--border-dim);
+  text-align: center;
+  opacity: 0.45;
+  transition: all 0.3s;
+}
+.milestone.unlocked {
+  opacity: 1;
+  border-color: var(--gold);
+  background: rgba(30,20,0,0.5);
+  box-shadow: 0 0 16px rgba(240,192,64,0.08);
+}
+.milestone .ms-rank {
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  color: var(--text-dim);
+  letter-spacing: 0.15em;
+  margin-bottom: 4px;
+}
+.milestone.unlocked .ms-rank { color: var(--gold); }
+.milestone .ms-title {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--text-dim);
+}
+.milestone.unlocked .ms-title { color: var(--gold); }
+.milestone .ms-req {
+  font-family: var(--mono);
+  font-size: 0.58rem;
+  color: var(--text-dim);
+  margin-top: 2px;
+}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <div class="sys-header">
+    <div class="sys-label">[ SYSTEM WINDOW ACTIVE ]</div>
+    <h1>AI STATUS</h1>
+    <div class="hunter-name">HUNTER : <span>HEXON</span> &nbsp;|&nbsp; SYSTEM v2.0</div>
+  </div>
+
+  <!-- Global EXP Panel -->
+  <div class="bracketed exp-panel">
+    <div class="br"></div><div class="bl"></div>
+    <div class="exp-row">
+      <div class="exp-label">TOTAL EXP</div>
+      <div class="exp-track"><div class="exp-fill" id="gBar"></div></div>
+      <div class="exp-pct" id="gPct">0%</div>
+    </div>
+    <div class="rank-display">
+      <div class="rank-box">
+        <div class="rank-label">CURRENT RANK</div>
+        <div class="rank-val" id="gRank">F</div>
+      </div>
+      <div class="divider-v"></div>
+      <div class="stats-row" id="statsRow"></div>
+    </div>
+  </div>
+
+  <!-- Milestone rank badges -->
+  <div class="milestones" id="milestones"></div>
+
+  <!-- Phase tabs -->
+  <div class="phase-tabs" id="phaseTabs"></div>
+
+  <!-- Content panel -->
+  <div class="bracketed content-panel" id="contentPanel">
+    <div class="br"></div><div class="bl"></div>
+  </div>
+
+</div>
+
+<!-- Notification overlay -->
+<div class="notif-overlay" id="notif">
+  <div class="bracketed notif-box">
+    <div class="br"></div><div class="bl"></div>
+    <div class="notif-title-bar">
+      <div class="notif-icon">!</div>
+      <div class="notif-title-text">SYSTEM NOTIFICATION</div>
+    </div>
+    <div class="notif-body">
+      <div class="notif-msg" id="notifMsg"></div>
+      <div class="notif-sub" id="notifSub"></div>
+      <button class="notif-btn" onclick="closeNotif()">CONFIRM</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const PHASES = [
+  { id:'p1', rank:'F', name:'FOUNDATIONS', subtitle:'Math / Python / Tools', color:'#00aaff',
+    skills:[
+      { name:'Python Programming', desc:'Variables, functions, OOP, data structures. The core language of AI engineering.', diff:'Beginner' },
+      { name:'Linear Algebra', desc:'Vectors, matrices, dot products, eigenvalues. The math under every model.', diff:'Beginner' },
+      { name:'Calculus & Gradients', desc:'Derivatives, partial derivatives, chain rule. How neural networks learn.', diff:'Beginner' },
+      { name:'Probability & Statistics', desc:'Distributions, Bayes theorem, expectation, hypothesis testing.', diff:'Beginner' },
+      { name:'NumPy & Pandas', desc:'Numerical computing and dataframes. The foundation of all data work in Python.', diff:'Beginner' },
+      { name:'Data Visualization', desc:'Matplotlib, Seaborn, Plotly — see patterns before you model them.', diff:'Beginner' },
+      { name:'Git & Version Control', desc:'Track changes, branch, collaborate. Every serious project lives in a repo.', diff:'Beginner' },
+      { name:'Jupyter Notebooks', desc:'The standard interactive environment for AI experiments and prototyping.', diff:'Beginner' },
+    ],
+    resources:[
+      { name:'Python Official Tutorial', url:'https://docs.python.org/3/tutorial/' },
+      { name:'3Blue1Brown — Linear Algebra', url:'https://www.youtube.com/playlist?list=PLZHQObOWTQDPD3MizzM2xVFitgF8hE_ab' },
+      { name:'3Blue1Brown — Calculus', url:'https://www.youtube.com/playlist?list=PLZHQObOWTQDMsr9K-rj53DwVRMYO3t5Yr' },
+      { name:'Khan Academy: Statistics', url:'https://www.khanacademy.org/math/statistics-probability' },
+      { name:'NumPy Quickstart', url:'https://numpy.org/doc/stable/user/quickstart.html' },
+      { name:'Pandas Getting Started', url:'https://pandas.pydata.org/docs/getting_started/index.html' },
+      { name:'Learn Git Branching (Interactive)', url:'https://learngitbranching.js.org/' },
+      { name:'Try Jupyter in Browser', url:'https://jupyter.org/try' },
+    ]
+  },
+  { id:'p2', rank:'E', name:'CLASSICAL ML', subtitle:'Algorithms / scikit-learn / Kaggle', color:'#0077ff',
+    skills:[
+      { name:'Supervised Learning', desc:'Regression and classification from labeled data — the most common ML task.', diff:'Intermediate' },
+      { name:'Decision Trees & Random Forests', desc:'Ensemble methods. Best baseline performance on tabular data tasks.', diff:'Intermediate' },
+      { name:'Gradient Boosting (XGBoost)', desc:'The algorithm that wins Kaggle competitions. XGBoost, LightGBM, CatBoost.', diff:'Intermediate' },
+      { name:'Unsupervised Learning', desc:'K-means, DBSCAN, PCA — finding patterns without labels.', diff:'Intermediate' },
+      { name:'Model Evaluation Metrics', desc:'Cross-validation, AUC-ROC, precision/recall, confusion matrix.', diff:'Intermediate' },
+      { name:'Feature Engineering', desc:'Creating better model inputs from raw data. Often more impactful than the model.', diff:'Intermediate' },
+      { name:'scikit-learn Pipelines', desc:'Preprocessing, model selection, Grid Search. Production-ready ML workflows.', diff:'Intermediate' },
+      { name:'Hyperparameter Tuning', desc:'Grid search, random search, Bayesian optimization. Squeeze out performance.', diff:'Intermediate' },
+      { name:'Kaggle Competition Entry', desc:'Submit to Titanic or House Prices. Prove your skills against real competition.', diff:'Project' },
+    ],
+    resources:[
+      { name:'Andrew Ng — ML Specialization', url:'https://www.coursera.org/specializations/machine-learning-introduction' },
+      { name:'Kaggle Learn (free courses)', url:'https://www.kaggle.com/learn' },
+      { name:'scikit-learn User Guide', url:'https://scikit-learn.org/stable/user_guide.html' },
+      { name:'XGBoost Documentation', url:'https://xgboost.readthedocs.io/' },
+      { name:'StatQuest (YouTube)', url:'https://www.youtube.com/@statquest' },
+      { name:'Hands-On ML Book (GitHub)', url:'https://github.com/ageron/handson-ml3' },
+    ]
+  },
+  { id:'p3', rank:'D', name:'DEEP LEARNING', subtitle:'Neural Nets / PyTorch / GPU', color:'#7b5cff',
+    skills:[
+      { name:'Neural Network Fundamentals', desc:'Neurons, layers, activations, forward pass, backpropagation from scratch.', diff:'Intermediate' },
+      { name:'PyTorch Framework', desc:'Tensors, autograd, nn.Module, DataLoaders. The framework of modern AI research.', diff:'Intermediate' },
+      { name:'Convolutional Networks (CNNs)', desc:'Convolution, pooling, ResNet, EfficientNet. Foundational for vision tasks.', diff:'Intermediate' },
+      { name:'Recurrent Networks (RNNs/LSTMs)', desc:'Sequential models for text, audio, time series. Precursor to Transformers.', diff:'Intermediate' },
+      { name:'Transfer Learning', desc:'Fine-tune pretrained weights on your data. 10x faster results, 10x less data needed.', diff:'Intermediate' },
+      { name:'Regularization Techniques', desc:'Dropout, batch normalization, weight decay, data augmentation. Beat overfitting.', diff:'Intermediate' },
+      { name:'Optimizers Deep Dive', desc:'SGD, Momentum, Adam, AdamW, learning rate warmup and cosine annealing.', diff:'Intermediate' },
+      { name:'GPU Training & CUDA', desc:'Move training to GPU, understand memory, mixed precision (fp16/bf16).', diff:'Intermediate' },
+      { name:'Generative Adversarial Networks', desc:'GANs — generate realistic images and synthetic data from random noise.', diff:'Advanced' },
+      { name:'End-to-End Deep Learning Project', desc:'Train, evaluate, and deploy a full model — notebook to serving endpoint.', diff:'Project' },
+    ],
+    resources:[
+      { name:'fast.ai — Practical Deep Learning', url:'https://course.fast.ai/' },
+      { name:'PyTorch Official Tutorials', url:'https://pytorch.org/tutorials/' },
+      { name:'Deep Learning Book (free PDF)', url:'https://www.deeplearningbook.org/' },
+      { name:'Karpathy — Neural Nets: Zero to Hero', url:'https://www.youtube.com/playlist?list=PLAqhIrjkxbuWI23v9cThsA9GvCAUhRvKZ' },
+      { name:'CS231n: CNNs (Stanford)', url:'https://cs231n.stanford.edu/' },
+      { name:'PyTorch Lightning Docs', url:'https://lightning.ai/docs/pytorch/stable/' },
+    ]
+  },
+  { id:'p4', rank:'C', name:'LLMs & GEN AI', subtitle:'Transformers / RAG / Agents', color:'#ff6b6b',
+    skills:[
+      { name:'Transformer Architecture', desc:'Self-attention, multi-head attention, positional encoding. The architecture behind GPT, Claude, Gemini.', diff:'Advanced' },
+      { name:'Tokenization & Embeddings', desc:'BPE, WordPiece. How text becomes vectors and meaning becomes geometry in high-dimensional space.', diff:'Intermediate' },
+      { name:'Prompt Engineering', desc:'Chain-of-thought, few-shot, zero-shot, system prompts, structured outputs.', diff:'Beginner' },
+      { name:'RAG Systems', desc:'Retrieval-augmented generation — connect LLMs to external knowledge. Powers most real AI products.', diff:'Intermediate' },
+      { name:'Fine-Tuning with LoRA/QLoRA', desc:'Adapt open-source models (Llama, Mistral) to your domain at low GPU cost.', diff:'Advanced' },
+      { name:'Vector Databases', desc:'Pinecone, Weaviate, ChromaDB — semantic search infrastructure for production RAG.', diff:'Intermediate' },
+      { name:'LangChain / LlamaIndex', desc:'Application frameworks for building LLM-powered software rapidly.', diff:'Intermediate' },
+      { name:'AI Agents & Tool Use', desc:'Agentic loops, ReAct pattern, tool calling, memory systems, multi-agent coordination.', diff:'Advanced' },
+      { name:'Diffusion Models', desc:'DDPM, DDIM, classifier-free guidance. How Stable Diffusion and Sora generate media.', diff:'Advanced' },
+      { name:'Build & Ship an LLM Application', desc:'End-to-end: design, build, and deploy a real product powered by an LLM API.', diff:'Project' },
+    ],
+    resources:[
+      { name:'Attention Is All You Need (paper)', url:'https://arxiv.org/abs/1706.03762' },
+      { name:'HuggingFace NLP Course (free)', url:'https://huggingface.co/learn/nlp-course' },
+      { name:'Karpathy — nanoGPT (GitHub)', url:'https://github.com/karpathy/nanoGPT' },
+      { name:'LangChain Python Docs', url:'https://python.langchain.com/' },
+      { name:'Anthropic Research Blog', url:'https://www.anthropic.com/research' },
+      { name:'CS224n: NLP (Stanford)', url:'https://cs224n.stanford.edu/' },
+      { name:'LlamaIndex Docs', url:'https://docs.llamaindex.ai/' },
+    ]
+  },
+  { id:'p5', rank:'S', name:'ELITE TIER', subtitle:'MLOps / Research / Specialization', color:'#f0c040',
+    skills:[
+      { name:'MLOps & Model Deployment', desc:'Docker, FastAPI, Kubernetes, CI/CD for ML — take models from notebook to production.', diff:'Advanced' },
+      { name:'Model Optimization', desc:'Quantization (INT8/INT4), pruning, knowledge distillation. Faster, smaller, cheaper models.', diff:'Advanced' },
+      { name:'Distributed Training', desc:'DDP, FSDP, DeepSpeed — multi-GPU and multi-node training. How frontier labs scale.', diff:'Advanced' },
+      { name:'RLHF & Alignment Techniques', desc:'PPO, DPO, Constitutional AI. How models are aligned to human preferences.', diff:'Advanced' },
+      { name:'Reading & Reproducing Papers', desc:'ArXiv daily. Read, understand, and implement from scratch. Build research intuition.', diff:'Advanced' },
+      { name:'AI Safety & Interpretability', desc:'Mechanistic interpretability, red-teaming, robustness. Understand what models do internally.', diff:'Advanced' },
+      { name:'Open Source Contributions', desc:'PRs to PyTorch, HuggingFace, major repos. Build reputation in the research community.', diff:'Project' },
+      { name:'Publish Original Research or Blog', desc:'A paper, detailed write-up, or novel GitHub project. Your public proof of mastery.', diff:'Project' },
+      { name:'Deep Specialization', desc:'Robotics, bio-AI, vision, chip design — go deeper than everyone else in one domain.', diff:'Project' },
+    ],
+    resources:[
+      { name:'ArXiv — Latest ML Papers', url:'https://arxiv.org/list/cs.LG/recent' },
+      { name:'Papers With Code', url:'https://paperswithcode.com/' },
+      { name:'Yannic Kilcher (YouTube)', url:'https://www.youtube.com/@YannicKilcher' },
+      { name:'Stanford CS229', url:'https://cs229.stanford.edu/' },
+      { name:'HuggingFace Hub', url:'https://huggingface.co/' },
+      { name:'DeepSpeed Docs', url:'https://www.deepspeed.ai/' },
+      { name:'EleutherAI — Open Research', url:'https://www.eleuther.ai/' },
+      { name:"Lilian Weng's Blog", url:'https://lilianweng.github.io/' },
+    ]
+  }
+];
+
+const RANKS = [
+  { min:0,   rank:'F', title:'NOVICE',      color:'#4a7fa0' },
+  { min:15,  rank:'E', title:'APPRENTICE',  color:'#00aaff' },
+  { min:30,  rank:'D', title:'PRACTITIONER',color:'#7b5cff' },
+  { min:50,  rank:'C', title:'ENGINEER',    color:'#ff6b6b' },
+  { min:70,  rank:'B', title:'EXPERT',      color:'#ff9900' },
+  { min:90,  rank:'A', title:'MASTER',      color:'#f0c040' },
+  { min:100, rank:'S', title:'TOP OF CHAIN',color:'#00ffcc' },
+];
+
+const MILESTONES = [
+  { min:0,   title:'NOVICE',       req:'Start here' },
+  { min:15,  title:'APPRENTICE',   req:'15% cleared' },
+  { min:30,  title:'PRACTITIONER', req:'30% cleared' },
+  { min:50,  title:'ENGINEER',     req:'50% cleared' },
+  { min:70,  title:'EXPERT',       req:'70% cleared' },
+  { min:90,  title:'MASTER',       req:'90% cleared' },
+];
+
+const KEY = 'hexon_sl_status_v1';
+let state = {};
+try { state = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch{}
+
+let activePhase = 0;
+
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch{} }
+
+function totalStats() {
+  let total = 0, done = 0;
+  PHASES.forEach(p => { total += p.skills.length; p.skills.forEach(s => { if(state[s.name]) done++; }); });
+  return { total, done, pct: total ? Math.round(done/total*100) : 0 };
+}
+
+function phaseStats(p) {
+  let done = 0;
+  p.skills.forEach(s => { if(state[s.name]) done++; });
+  return { done, total: p.skills.length, pct: p.skills.length ? Math.round(done/p.skills.length*100) : 0 };
+}
+
+function currentRank(pct) {
+  let r = RANKS[0];
+  for(const rr of RANKS) { if(pct >= rr.min) r = rr; }
+  return r;
+}
+
+function buildMilestones() {
+  const { pct } = totalStats();
+  const el = document.getElementById('milestones');
+  el.innerHTML = MILESTONES.map((m,i) => {
+    const unlocked = pct >= m.min;
+    const r = RANKS[i] || RANKS[RANKS.length-1];
+    return `<div class="milestone ${unlocked?'unlocked':''}">
+      <div class="ms-rank">RANK ${r.rank}</div>
+      <div class="ms-title">${m.title}</div>
+      <div class="ms-req">${m.req}</div>
+    </div>`;
+  }).join('');
+}
+
+function buildTabs() {
+  const el = document.getElementById('phaseTabs');
+  el.innerHTML = PHASES.map((p, i) => {
+    const ps = phaseStats(p);
+    return `<div class="phase-tab ${i===activePhase?'active':''}" onclick="switchPhase(${i})">
+      <span class="tab-rank">[${p.rank}]</span>${p.name}<span class="tab-progress">${ps.done}/${ps.total}</span>
+      <div class="tab-bar"></div>
+    </div>`;
+  }).join('');
+}
+
+function buildContent() {
+  const p = PHASES[activePhase];
+  const ps = phaseStats(p);
+  const el = document.getElementById('contentPanel');
+
+  const skillsHtml = p.skills.map(s => {
+    const done = !!state[s.name];
+    return `<div class="skill-card ${done?'done':''}" onclick="toggleSkill('${s.name.replace(/'/g,"\\'")}', this)">
+      <div class="skill-chk">${done?'&#x2713;':''}</div>
+      <div class="skill-body">
+        <div class="skill-name">${s.name}</div>
+        <div class="skill-desc">${s.desc}</div>
+      </div>
+      <div class="skill-diff diff-${s.diff}">${s.diff.toUpperCase()}</div>
+    </div>`;
+  }).join('');
+
+  const resHtml = p.resources.map(r =>
+    `<a class="res-link" href="${r.url}" target="_blank" rel="noopener">
+      <span class="res-arrow">&#x2192;</span>${r.name}
+    </a>`
+  ).join('');
+
+  el.innerHTML = `
+    <div class="br"></div><div class="bl"></div>
+    <div class="phase-header">
+      <div class="phase-title-block">
+        <div class="phase-rank-badge">PHASE ${activePhase+1} / RANK ${p.rank}</div>
+        <h2>${p.name}</h2>
+        <div class="phase-sub">${p.subtitle}</div>
+      </div>
+      <div class="phase-exp-mini">
+        <div class="mini-label">PHASE PROGRESS</div>
+        <div class="mini-track"><div class="mini-fill" style="width:${ps.pct}%"></div></div>
+        <div class="mini-pct">${ps.done} / ${ps.total} &nbsp; ${ps.pct}%</div>
+      </div>
+    </div>
+    <div class="skills-grid">${skillsHtml}</div>
+    <div class="resources-panel">
+      <div class="res-header">[ TRAINING RESOURCES ]</div>
+      <div class="res-grid">${resHtml}</div>
+    </div>
+  `;
+}
+
+function updateGlobal() {
+  const { total, done, pct } = totalStats();
+  document.getElementById('gBar').style.width = pct + '%';
+  document.getElementById('gPct').textContent = pct + '%';
+  const r = currentRank(pct);
+  const rankEl = document.getElementById('gRank');
+  rankEl.textContent = r.rank;
+  rankEl.style.color = r.color;
+  rankEl.style.textShadow = `0 0 20px ${r.color}`;
+
+  const statsRow = document.getElementById('statsRow');
+  statsRow.innerHTML = `
+    <div class="stat-item"><div class="stat-label">SKILLS CLEARED</div><div class="stat-val done-col">${done}</div></div>
+    <div class="stat-item"><div class="stat-label">TOTAL SKILLS</div><div class="stat-val">${total}</div></div>
+    <div class="stat-item"><div class="stat-label">PHASE STATUS</div><div class="stat-val">${r.title}</div></div>
+  `;
+}
+
+function render() {
+  updateGlobal();
+  buildMilestones();
+  buildTabs();
+  buildContent();
+}
+
+function switchPhase(i) {
+  activePhase = i;
+  render();
+}
+
+let prevDone = 0;
+function toggleSkill(name, card) {
+  const wasDone = !!state[name];
+  state[name] = !wasDone;
+  save();
+  const { done } = totalStats();
+  const ps = phaseStats(PHASES[activePhase]);
+
+  // Update card
+  card.classList.toggle('done', !wasDone);
+  card.querySelector('.skill-chk').innerHTML = !wasDone ? '&#x2713;' : '';
+  card.querySelector('.skill-name').style.color = !wasDone ? 'var(--green)' : '';
+
+  // Update mini progress bar
+  const mini = document.querySelector('.mini-fill');
+  if(mini) mini.style.width = ps.pct + '%';
+  const miniPct = document.querySelector('.mini-pct');
+  if(miniPct) miniPct.textContent = `${ps.done} / ${ps.total}   ${ps.pct}%`;
+
+  // Update tabs
+  document.querySelectorAll('.phase-tab').forEach((t,i) => {
+    const s = phaseStats(PHASES[i]);
+    const span = t.querySelector('.tab-progress');
+    if(span) span.textContent = `${s.done}/${s.total}`;
+  });
+
+  // Check phase complete
+  if(!wasDone && ps.done === ps.total) {
+    showNotif(
+      `<span class="hl">${PHASES[activePhase].name}</span> PHASE COMPLETE`,
+      `ALL ${ps.total} SKILLS CLEARED — RANK ${PHASES[activePhase].rank} UNLOCKED`
+    );
+  }
+
+  updateGlobal();
+  buildMilestones();
+  prevDone = done;
+}
+
+function showNotif(msg, sub) {
+  document.getElementById('notifMsg').innerHTML = msg;
+  document.getElementById('notifSub').textContent = sub;
+  document.getElementById('notif').classList.add('show');
+}
+function closeNotif() {
+  document.getElementById('notif').classList.remove('show');
+}
+
+render();
+</script>
+</body>
+</html>

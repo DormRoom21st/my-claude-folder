@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HUNTER ASSOCIATION — AI DATABASE</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Exo+2:wght@300;400;600;700;800&display=swap');
+
+:root {
+  --bg: #00030a;
+  --surface: rgba(0,6,18,0.96);
+  --surface2: rgba(0,10,28,0.9);
+  --cyan: #00bfff;
+  --cyan-b: #0088cc;
+  --cyan-glow: rgba(0,191,255,0.25);
+  --border: rgba(0,160,220,0.3);
+  --border-hi: rgba(0,191,255,0.6);
+  --text: #aad4f0;
+  --text-dim: #355a70;
+  --green: #00ffaa;
+  --gold: #eeb820;
+  --red: #ff3d5a;
+  --purple: #9966ff;
+  --mono: 'Share Tech Mono', monospace;
+  --body: 'Exo 2', sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--body);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-image:
+    radial-gradient(ellipse 600px 400px at 0% 50%, rgba(0,50,120,0.04) 0%, transparent 60%),
+    radial-gradient(ellipse 400px 600px at 100% 30%, rgba(0,80,160,0.04) 0%, transparent 60%);
+}
+
+/* ── NAV BAR ── */
+.navbar {
+  background: rgba(0,4,14,0.98);
+  border-bottom: 1px solid var(--border-hi);
+  padding: 0 32px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  backdrop-filter: blur(8px);
+}
+.nav-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.nav-logo {
+  width: 32px; height: 32px;
+  border: 1px solid var(--cyan);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--cyan);
+  position: relative;
+}
+.nav-logo::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border: 1px solid rgba(0,191,255,0.3);
+}
+.nav-title {
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.25em;
+  color: var(--cyan);
+}
+.nav-title span { color: var(--text-dim); font-weight: 300; }
+.nav-right {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.nav-stat {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.72rem;
+}
+.nav-stat .ns-key {
+  color: var(--text-dim);
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.12em;
+}
+.nav-stat .ns-val { color: var(--cyan); font-weight: 700; }
+.nav-stat .ns-val.gold { color: var(--gold); }
+.nav-divider { width: 1px; height: 20px; background: var(--border); }
+
+/* ── OVERALL PROGRESS ── */
+.progress-band {
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 32px;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.pb-label {
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  color: var(--text-dim);
+  letter-spacing: 0.15em;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.pb-track {
+  flex: 1;
+  height: 4px;
+  background: rgba(0,60,100,0.4);
+  position: relative;
+  overflow: hidden;
+}
+.pb-track::before {
+  content: '';
+  position: absolute;
+  top: 0; bottom: 0; left: 0;
+  right: 0;
+  background: repeating-linear-gradient(90deg, transparent, transparent 20px, rgba(0,191,255,0.05) 20px, rgba(0,191,255,0.05) 21px);
+}
+.pb-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--cyan-b), var(--cyan));
+  transition: width 0.7s;
+  position: relative;
+  z-index: 1;
+}
+.pb-fill::after {
+  content: '';
+  position: absolute;
+  right: 0; top: 0; bottom: 0;
+  width: 2px;
+  background: white;
+  box-shadow: 0 0 6px white, 0 0 12px var(--cyan);
+}
+.pb-pct {
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  color: var(--cyan);
+  min-width: 40px;
+}
+.pb-rank-badge {
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.12em;
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  white-space: nowrap;
+  background: rgba(0,20,50,0.5);
+}
+.pb-rank-badge.active { border-color: var(--gold); color: var(--gold); }
+
+/* ── MAIN LAYOUT ── */
+.body-layout {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* ── LEFT SIDEBAR ── */
+.left-panel {
+  width: 240px;
+  flex-shrink: 0;
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  background: rgba(0,4,12,0.8);
+}
+.left-panel::-webkit-scrollbar { width: 2px; }
+.left-panel::-webkit-scrollbar-thumb { background: var(--border); }
+
+.lp-section-hdr {
+  padding: 14px 16px 8px;
+  font-family: var(--mono);
+  font-size: 0.55rem;
+  color: var(--text-dim);
+  letter-spacing: 0.25em;
+  border-bottom: 1px solid rgba(0,100,180,0.15);
+  margin-bottom: 4px;
+}
+
+.phase-nav-item {
+  padding: 14px 16px;
+  cursor: pointer;
+  border-left: 2px solid transparent;
+  transition: all 0.12s;
+  border-bottom: 1px solid rgba(0,80,140,0.1);
+}
+.phase-nav-item:hover { background: rgba(0,30,70,0.5); border-left-color: var(--border); }
+.phase-nav-item.active { background: rgba(0,40,90,0.6); border-left-color: var(--cyan); }
+
+.pni-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.pni-rank {
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  color: var(--text-dim);
+  letter-spacing: 0.1em;
+}
+.phase-nav-item.active .pni-rank { color: var(--cyan); }
+.pni-done {
+  font-family: var(--mono);
+  font-size: 0.58rem;
+  color: var(--text-dim);
+}
+.pni-name {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  margin-bottom: 6px;
+  color: var(--text);
+}
+.phase-nav-item.active .pni-name { color: var(--cyan); }
+.pni-bar-bg {
+  height: 2px;
+  background: rgba(0,80,140,0.3);
+  overflow: hidden;
+}
+.pni-bar-fill {
+  height: 100%;
+  background: var(--cyan-b);
+  transition: width 0.4s;
+}
+.phase-nav-item.active .pni-bar-fill { background: var(--cyan); }
+
+/* ── MIDDLE: SKILLS PANEL ── */
+.skills-panel {
+  flex: 1;
+  overflow-y: auto;
+  border-right: 1px solid var(--border);
+  min-width: 0;
+}
+.skills-panel::-webkit-scrollbar { width: 2px; }
+.skills-panel::-webkit-scrollbar-thumb { background: var(--border); }
+
+.sp-header {
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface2);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  backdrop-filter: blur(8px);
+}
+.sp-header-row1 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.sp-phase-id {
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  color: var(--text-dim);
+  letter-spacing: 0.2em;
+}
+.sp-phase-name {
+  font-size: 1.1rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--cyan);
+}
+.sp-phase-sub { font-size: 0.72rem; color: var(--text-dim); font-weight: 300; }
+.sp-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sp-bar-track {
+  flex: 1;
+  height: 3px;
+  background: rgba(0,60,100,0.4);
+  overflow: hidden;
+}
+.sp-bar-fill {
+  height: 100%;
+  background: var(--cyan);
+  transition: width 0.4s;
+}
+.sp-bar-label {
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.skill-entry {
+  padding: 16px 24px;
+  border-bottom: 1px solid rgba(0,60,120,0.2);
+  cursor: pointer;
+  transition: background 0.12s;
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+.skill-entry:hover { background: rgba(0,25,60,0.5); }
+.skill-entry.done { background: rgba(0,30,20,0.3); }
+.skill-entry.selected { background: rgba(0,50,100,0.4); }
+
+.se-index {
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  color: var(--text-dim);
+  width: 22px;
+  flex-shrink: 0;
+  margin-top: 3px;
+  text-align: right;
+}
+.se-toggle {
+  width: 18px; height: 18px;
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px;
+  margin-top: 2px;
+  transition: all 0.12s;
+  font-family: var(--mono);
+  cursor: pointer;
+}
+.skill-entry.done .se-toggle { border-color: var(--green); color: var(--green); background: rgba(0,255,170,0.06); }
+.se-body { flex: 1; min-width: 0; }
+.se-name {
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  margin-bottom: 3px;
+  color: var(--text);
+}
+.skill-entry.done .se-name { color: var(--green); }
+.se-desc { font-size: 0.7rem; color: var(--text-dim); line-height: 1.5; font-weight: 300; }
+.se-diff {
+  font-family: var(--mono);
+  font-size: 0.55rem;
+  padding: 2px 7px;
+  border: 1px solid;
+  flex-shrink: 0;
+  letter-spacing: 0.08em;
+  align-self: flex-start;
+  margin-top: 3px;
+}
+.diff-Beginner     { border-color: rgba(0,191,255,0.4); color:var(--cyan); }
+.diff-Intermediate { border-color: rgba(153,102,255,0.4); color:var(--purple); }
+.diff-Advanced     { border-color: rgba(255,61,90,0.4); color:var(--red); }
+.diff-Project      { border-color: rgba(238,184,32,0.4); color:var(--gold); }
+
+/* ── RIGHT: RESOURCES PANEL ── */
+.right-panel {
+  width: 280px;
+  flex-shrink: 0;
+  overflow-y: auto;
+  background: rgba(0,4,12,0.6);
+}
+.right-panel::-webkit-scrollbar { width: 2px; }
+.right-panel::-webkit-scrollbar-thumb { background: var(--border); }
+
+.rp-header {
+  padding: 20px 18px 14px;
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  background: rgba(0,4,12,0.98);
+  z-index: 10;
+}
+.rp-header-label {
+  font-family: var(--mono);
+  font-size: 0.55rem;
+  color: var(--text-dim);
+  letter-spacing: 0.2em;
+  margin-bottom: 4px;
+}
+.rp-header-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--cyan);
+}
+
+.res-entry {
+  display: block;
+  padding: 13px 18px;
+  border-bottom: 1px solid rgba(0,60,100,0.2);
+  text-decoration: none;
+  color: var(--text-dim);
+  font-size: 0.72rem;
+  font-weight: 400;
+  line-height: 1.4;
+  transition: all 0.12s;
+  letter-spacing: 0.01em;
+  position: relative;
+  padding-left: 26px;
+}
+.res-entry::before {
+  content: '>';
+  position: absolute;
+  left: 10px;
+  top: 13px;
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  color: var(--text-dim);
+  transition: color 0.12s;
+}
+.res-entry:hover {
+  background: rgba(0,40,80,0.5);
+  color: var(--cyan);
+  border-left: 2px solid var(--cyan);
+  padding-left: 28px;
+}
+.res-entry:hover::before { color: var(--cyan); }
+
+/* ── RANK LADDER ── */
+.rank-ladder {
+  padding: 16px 18px;
+  border-top: 1px solid var(--border);
+  margin-top: auto;
+}
+.rl-label {
+  font-family: var(--mono);
+  font-size: 0.55rem;
+  color: var(--text-dim);
+  letter-spacing: 0.2em;
+  margin-bottom: 10px;
+}
+.rank-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  margin-bottom: 3px;
+  opacity: 0.35;
+  transition: opacity 0.3s;
+}
+.rank-row.unlocked { opacity: 1; }
+.rank-row .rr-badge {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  width: 22px;
+  text-align: center;
+}
+.rank-row .rr-title {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+.rank-row .rr-req {
+  font-family: var(--mono);
+  font-size: 0.55rem;
+  color: var(--text-dim);
+  margin-left: auto;
+}
+.rank-row.unlocked .rr-req { color: inherit; }
+.rank-row.current { background: rgba(0,50,100,0.3); border: 1px solid rgba(0,191,255,0.2); }
+
+/* ── SYSTEM ALERT ── */
+.alert-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.8);
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+.alert-overlay.show { opacity: 1; pointer-events: all; }
+.alert-box {
+  width: 380px;
+  background: var(--surface);
+  border: 1px solid var(--cyan);
+  animation: alertIn 0.2s ease;
+}
+@keyframes alertIn { from{transform:translateY(-8px);opacity:0} to{transform:translateY(0);opacity:1} }
+.alert-top {
+  background: rgba(0,40,80,0.8);
+  border-bottom: 1px solid var(--border);
+  padding: 11px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.2em;
+  color: var(--cyan);
+}
+.alert-dot {
+  width: 8px; height: 8px;
+  background: var(--cyan);
+  box-shadow: 0 0 8px var(--cyan);
+  animation: blink 1s infinite;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+.alert-content { padding: 22px 18px; text-align: center; }
+.alert-msg {
+  font-size: 0.88rem;
+  line-height: 1.6;
+  margin-bottom: 6px;
+  color: var(--text);
+}
+.alert-msg .hl { color: var(--cyan); font-weight: 700; }
+.alert-sub {
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  color: var(--text-dim);
+  letter-spacing: 0.1em;
+  margin-bottom: 18px;
+}
+.alert-confirm {
+  padding: 8px 32px;
+  background: transparent;
+  border: 1px solid var(--cyan);
+  color: var(--cyan);
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.15em;
+  cursor: pointer;
+  transition: background 0.12s;
+}
+.alert-confirm:hover { background: rgba(0,191,255,0.08); }
+</style>
+</head>
+<body>
+
+<!-- Navbar -->
+<div class="navbar">
+  <div class="nav-brand">
+    <div class="nav-logo">HA</div>
+    <div>
+      <div class="nav-title">HUNTER <span>ASSOCIATION</span></div>
+    </div>
+  </div>
+  <div class="nav-right">
+    <div class="nav-stat">
+      <span class="ns-key">HUNTER ID</span>
+      <span class="ns-val">HEXON-001</span>
+    </div>
+    <div class="nav-divider"></div>
+    <div class="nav-stat">
+      <span class="ns-key">RANK</span>
+      <span class="ns-val gold" id="nRank">F</span>
+    </div>
+    <div class="nav-divider"></div>
+    <div class="nav-stat">
+      <span class="ns-key">CLEARED</span>
+      <span class="ns-val" id="nCleared">0 / 46</span>
+    </div>
+  </div>
+</div>
+
+<!-- Progress band -->
+<div class="progress-band">
+  <div class="pb-label">OVERALL EXP</div>
+  <div class="pb-track"><div class="pb-fill" id="pbFill"></div></div>
+  <div class="pb-pct" id="pbPct">0%</div>
+  <div id="rankBadges"></div>
+</div>
+
+<!-- Body layout -->
+<div class="body-layout">
+
+  <!-- Left nav -->
+  <div class="left-panel" id="leftPanel">
+    <div class="lp-section-hdr">DATABASE SECTORS</div>
+  </div>
+
+  <!-- Skills -->
+  <div class="skills-panel" id="skillsPanel"></div>
+
+  <!-- Resources -->
+  <div class="right-panel" id="rightPanel">
+    <div class="rp-header">
+      <div class="rp-header-label">TRAINING ARCHIVES</div>
+      <div class="rp-header-title" id="rpTitle">SELECT A SECTOR</div>
+    </div>
+    <div id="rpResources"></div>
+    <div class="rank-ladder" id="rankLadder"></div>
+  </div>
+
+</div>
+
+<!-- System alert -->
+<div class="alert-overlay" id="alertOverlay">
+  <div class="alert-box">
+    <div class="alert-top">
+      <div class="alert-dot"></div>
+      SYSTEM ALERT — SECTOR CLEARED
+    </div>
+    <div class="alert-content">
+      <div class="alert-msg" id="alertMsg"></div>
+      <div class="alert-sub" id="alertSub"></div>
+      <button class="alert-confirm" onclick="closeAlert()">ACKNOWLEDGE</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const PHASES = [
+  { id:'p1', rank:'F', name:'FOUNDATIONS', subtitle:'Math / Python / Tools',
+    skills:[
+      { name:'Python Programming', desc:'Variables, functions, OOP, data structures. The core language of AI engineering.', diff:'Beginner' },
+      { name:'Linear Algebra', desc:'Vectors, matrices, dot products, eigenvalues. The math under every model.', diff:'Beginner' },
+      { name:'Calculus & Gradients', desc:'Derivatives, partial derivatives, chain rule. How neural networks learn.', diff:'Beginner' },
+      { name:'Probability & Statistics', desc:'Distributions, Bayes theorem, expectation, hypothesis testing.', diff:'Beginner' },
+      { name:'NumPy & Pandas', desc:'Numerical computing and dataframes. The foundation of all data work in Python.', diff:'Beginner' },
+      { name:'Data Visualization', desc:'Matplotlib, Seaborn, Plotly — see patterns before you model them.', diff:'Beginner' },
+      { name:'Git & Version Control', desc:'Track changes, branch, collaborate. Every serious project lives in a repo.', diff:'Beginner' },
+      { name:'Jupyter Notebooks', desc:'The standard interactive environment for AI experiments and prototyping.', diff:'Beginner' },
+    ],
+    resources:[
+      { name:'Python Official Tutorial', url:'https://docs.python.org/3/tutorial/' },
+      { name:'3Blue1Brown — Linear Algebra', url:'https://www.youtube.com/playlist?list=PLZHQObOWTQDPD3MizzM2xVFitgF8hE_ab' },
+      { name:'3Blue1Brown — Calculus', url:'https://www.youtube.com/playlist?list=PLZHQObOWTQDMsr9K-rj53DwVRMYO3t5Yr' },
+      { name:'Khan Academy: Statistics', url:'https://www.khanacademy.org/math/statistics-probability' },
+      { name:'NumPy Quickstart', url:'https://numpy.org/doc/stable/user/quickstart.html' },
+      { name:'Pandas Getting Started', url:'https://pandas.pydata.org/docs/getting_started/index.html' },
+      { name:'Learn Git Branching', url:'https://learngitbranching.js.org/' },
+      { name:'Try Jupyter in Browser', url:'https://jupyter.org/try' },
+    ]
+  },
+  { id:'p2', rank:'E', name:'CLASSICAL ML', subtitle:'Algorithms / scikit-learn / Kaggle',
+    skills:[
+      { name:'Supervised Learning', desc:'Regression and classification from labeled data — the most common ML task.', diff:'Intermediate' },
+      { name:'Decision Trees & Random Forests', desc:'Ensemble methods. Best baseline performance on tabular data tasks.', diff:'Intermediate' },
+      { name:'Gradient Boosting (XGBoost)', desc:'The algorithm that wins Kaggle competitions. XGBoost, LightGBM, CatBoost.', diff:'Intermediate' },
+      { name:'Unsupervised Learning', desc:'K-means, DBSCAN, PCA — finding patterns without labels.', diff:'Intermediate' },
+      { name:'Model Evaluation Metrics', desc:'Cross-validation, AUC-ROC, precision/recall, confusion matrix.', diff:'Intermediate' },
+      { name:'Feature Engineering', desc:'Creating better model inputs from raw data. Often more impactful than the model.', diff:'Intermediate' },
+      { name:'scikit-learn Pipelines', desc:'Preprocessing, model selection, Grid Search. Production-ready ML workflows.', diff:'Intermediate' },
+      { name:'Hyperparameter Tuning', desc:'Grid search, random search, Bayesian optimization.', diff:'Intermediate' },
+      { name:'Kaggle Competition Entry', desc:'Submit to Titanic or House Prices. Prove skills against real competition.', diff:'Project' },
+    ],
+    resources:[
+      { name:'Andrew Ng — ML Specialization', url:'https://www.coursera.org/specializations/machine-learning-introduction' },
+      { name:'Kaggle Learn (free courses)', url:'https://www.kaggle.com/learn' },
+      { name:'scikit-learn User Guide', url:'https://scikit-learn.org/stable/user_guide.html' },
+      { name:'XGBoost Documentation', url:'https://xgboost.readthedocs.io/' },
+      { name:'StatQuest (YouTube)', url:'https://www.youtube.com/@statquest' },
+      { name:'Hands-On ML Book (GitHub)', url:'https://github.com/ageron/handson-ml3' },
+    ]
+  },
+  { id:'p3', rank:'D', name:'DEEP LEARNING', subtitle:'Neural Nets / PyTorch / GPU',
+    skills:[
+      { name:'Neural Network Fundamentals', desc:'Neurons, layers, activations, forward pass, backpropagation from scratch.', diff:'Intermediate' },
+      { name:'PyTorch Framework', desc:'Tensors, autograd, nn.Module, DataLoaders. The framework of modern AI research.', diff:'Intermediate' },
+      { name:'Convolutional Networks (CNNs)', desc:'Convolution, pooling, ResNet, EfficientNet. Foundational for vision tasks.', diff:'Intermediate' },
+      { name:'Recurrent Networks (RNNs/LSTMs)', desc:'Sequential models for text, audio, time series. Precursor to Transformers.', diff:'Intermediate' },
+      { name:'Transfer Learning', desc:'Fine-tune pretrained weights on your data. 10x faster results, 10x less data.', diff:'Intermediate' },
+      { name:'Regularization Techniques', desc:'Dropout, batch normalization, weight decay, data augmentation.', diff:'Intermediate' },
+      { name:'Optimizers Deep Dive', desc:'SGD, Momentum, Adam, AdamW, learning rate warmup and cosine annealing.', diff:'Intermediate' },
+      { name:'GPU Training & CUDA', desc:'Move training to GPU, understand memory, mixed precision fp16/bf16.', diff:'Intermediate' },
+      { name:'Generative Adversarial Networks', desc:'GANs — generate realistic images and synthetic data from random noise.', diff:'Advanced' },
+      { name:'End-to-End Deep Learning Project', desc:'Train, evaluate, and deploy a full model — notebook to serving endpoint.', diff:'Project' },
+    ],
+    resources:[
+      { name:'fast.ai — Practical Deep Learning', url:'https://course.fast.ai/' },
+      { name:'PyTorch Official Tutorials', url:'https://pytorch.org/tutorials/' },
+      { name:'Deep Learning Book (free PDF)', url:'https://www.deeplearningbook.org/' },
+      { name:'Karpathy — Neural Nets: Zero to Hero', url:'https://www.youtube.com/playlist?list=PLAqhIrjkxbuWI23v9cThsA9GvCAUhRvKZ' },
+      { name:'CS231n: CNNs (Stanford)', url:'https://cs231n.stanford.edu/' },
+      { name:'PyTorch Lightning Docs', url:'https://lightning.ai/docs/pytorch/stable/' },
+    ]
+  },
+  { id:'p4', rank:'C', name:'LLMs & GEN AI', subtitle:'Transformers / RAG / Agents',
+    skills:[
+      { name:'Transformer Architecture', desc:'Self-attention, multi-head attention, positional encoding. The backbone of GPT, Claude, Gemini.', diff:'Advanced' },
+      { name:'Tokenization & Embeddings', desc:'BPE, WordPiece. How text becomes vectors and meaning becomes geometry.', diff:'Intermediate' },
+      { name:'Prompt Engineering', desc:'Chain-of-thought, few-shot, zero-shot, system prompts, structured outputs.', diff:'Beginner' },
+      { name:'RAG Systems', desc:'Retrieval-augmented generation — connect LLMs to external knowledge.', diff:'Intermediate' },
+      { name:'Fine-Tuning with LoRA/QLoRA', desc:'Adapt open-source models (Llama, Mistral) to your domain at low GPU cost.', diff:'Advanced' },
+      { name:'Vector Databases', desc:'Pinecone, Weaviate, ChromaDB — semantic search infrastructure.', diff:'Intermediate' },
+      { name:'LangChain / LlamaIndex', desc:'Application frameworks for building LLM-powered software rapidly.', diff:'Intermediate' },
+      { name:'AI Agents & Tool Use', desc:'Agentic loops, ReAct pattern, tool calling, memory systems, multi-agent coordination.', diff:'Advanced' },
+      { name:'Diffusion Models', desc:'DDPM, DDIM, classifier-free guidance. How Stable Diffusion and Sora generate media.', diff:'Advanced' },
+      { name:'Build & Ship an LLM Application', desc:'End-to-end: design, build, and deploy a real product powered by an LLM API.', diff:'Project' },
+    ],
+    resources:[
+      { name:'Attention Is All You Need (paper)', url:'https://arxiv.org/abs/1706.03762' },
+      { name:'HuggingFace NLP Course (free)', url:'https://huggingface.co/learn/nlp-course' },
+      { name:'Karpathy — nanoGPT (GitHub)', url:'https://github.com/karpathy/nanoGPT' },
+      { name:'LangChain Python Docs', url:'https://python.langchain.com/' },
+      { name:'Anthropic Research Blog', url:'https://www.anthropic.com/research' },
+      { name:'CS224n: NLP (Stanford)', url:'https://cs224n.stanford.edu/' },
+      { name:'LlamaIndex Docs', url:'https://docs.llamaindex.ai/' },
+    ]
+  },
+  { id:'p5', rank:'S', name:'ELITE TIER', subtitle:'MLOps / Research / Specialization',
+    skills:[
+      { name:'MLOps & Model Deployment', desc:'Docker, FastAPI, Kubernetes, CI/CD for ML — take models from notebook to production.', diff:'Advanced' },
+      { name:'Model Optimization', desc:'Quantization (INT8/INT4), pruning, knowledge distillation. Faster, smaller, cheaper.', diff:'Advanced' },
+      { name:'Distributed Training', desc:'DDP, FSDP, DeepSpeed — multi-GPU and multi-node. How frontier labs scale.', diff:'Advanced' },
+      { name:'RLHF & Alignment Techniques', desc:'PPO, DPO, Constitutional AI. How models are aligned to human preferences.', diff:'Advanced' },
+      { name:'Reading & Reproducing Papers', desc:'ArXiv daily. Read, understand, and implement from scratch.', diff:'Advanced' },
+      { name:'AI Safety & Interpretability', desc:'Mechanistic interpretability, red-teaming, robustness. Understand model internals.', diff:'Advanced' },
+      { name:'Open Source Contributions', desc:'PRs to PyTorch, HuggingFace, major repos. Build reputation.', diff:'Project' },
+      { name:'Publish Original Research or Blog', desc:'A paper, write-up, or novel GitHub project. Your public proof of mastery.', diff:'Project' },
+      { name:'Deep Specialization', desc:'Robotics, bio-AI, vision, chip design — go deeper than everyone else.', diff:'Project' },
+    ],
+    resources:[
+      { name:'ArXiv — Latest ML Papers', url:'https://arxiv.org/list/cs.LG/recent' },
+      { name:'Papers With Code', url:'https://paperswithcode.com/' },
+      { name:'Yannic Kilcher (YouTube)', url:'https://www.youtube.com/@YannicKilcher' },
+      { name:'Stanford CS229', url:'https://cs229.stanford.edu/' },
+      { name:'HuggingFace Hub', url:'https://huggingface.co/' },
+      { name:'DeepSpeed Docs', url:'https://www.deepspeed.ai/' },
+      { name:'EleutherAI — Open Research', url:'https://www.eleuther.ai/' },
+      { name:"Lilian Weng's Blog", url:'https://lilianweng.github.io/' },
+    ]
+  }
+];
+
+const RANKS_LADDER = [
+  { min:0,   rank:'F', title:'NOVICE',       col:'#355a70' },
+  { min:15,  rank:'E', title:'APPRENTICE',   col:'#0088cc' },
+  { min:30,  rank:'D', title:'PRACTITIONER', col:'#7744ee' },
+  { min:50,  rank:'C', title:'ENGINEER',     col:'#dd4422' },
+  { min:70,  rank:'B', title:'EXPERT',       col:'#cc8800' },
+  { min:90,  rank:'A', title:'MASTER',       col:'#eeb820' },
+  { min:100, rank:'S', title:'APEX HUNTER',  col:'#00ffaa' },
+];
+
+const KEY = 'hexon_sl_db_v1';
+let state = {};
+try { state = JSON.parse(localStorage.getItem(KEY)||'{}'); } catch{}
+let activePhase = 0;
+function save() { try{localStorage.setItem(KEY,JSON.stringify(state));}catch{} }
+
+function totalStats() {
+  let total=0, done=0;
+  PHASES.forEach(p=>{ total+=p.skills.length; p.skills.forEach(s=>{if(state[s.name])done++;}); });
+  return {total,done,pct:total?Math.round(done/total*100):0};
+}
+function phaseStats(p) {
+  let done=0; p.skills.forEach(s=>{if(state[s.name])done++;});
+  return {done,total:p.skills.length,pct:p.skills.length?Math.round(done/p.skills.length*100):0};
+}
+function currentRank(pct) {
+  let r=RANKS_LADDER[0]; for(const rr of RANKS_LADDER){if(pct>=rr.min)r=rr;} return r;
+}
+
+function buildLeftPanel() {
+  const lp = document.getElementById('leftPanel');
+  lp.innerHTML = '<div class="lp-section-hdr">DATABASE SECTORS</div>' +
+    PHASES.map((p,i)=>{
+      const ps=phaseStats(p);
+      return `<div class="phase-nav-item ${i===activePhase?'active':''}" onclick="switchPhase(${i})">
+        <div class="pni-top">
+          <div class="pni-rank">RANK ${p.rank}</div>
+          <div class="pni-done">${ps.done}/${ps.total}</div>
+        </div>
+        <div class="pni-name">${p.name}</div>
+        <div class="pni-bar-bg"><div class="pni-bar-fill" style="width:${ps.pct}%"></div></div>
+      </div>`;
+    }).join('');
+}
+
+function buildSkillsPanel() {
+  const p = PHASES[activePhase];
+  const ps = phaseStats(p);
+  const sp = document.getElementById('skillsPanel');
+  sp.innerHTML = `
+    <div class="sp-header">
+      <div class="sp-header-row1">
+        <div>
+          <div class="sp-phase-id">SECTOR ${String(activePhase+1).padStart(2,'0')} / RANK ${p.rank}</div>
+          <div class="sp-phase-name">${p.name}</div>
+          <div class="sp-phase-sub">${p.subtitle}</div>
+        </div>
+      </div>
+      <div class="sp-bar-row">
+        <div class="sp-bar-track"><div class="sp-bar-fill" id="spBarFill" style="width:${ps.pct}%"></div></div>
+        <div class="sp-bar-label" id="spBarLabel">${ps.done} / ${ps.total} &nbsp; ${ps.pct}%</div>
+      </div>
+    </div>
+    ${p.skills.map((s,i)=>`
+      <div class="skill-entry ${state[s.name]?'done':''}" onclick="toggleSkill('${s.name.replace(/'/g,"\\'")}',this)">
+        <div class="se-index">${String(i+1).padStart(2,'0')}</div>
+        <div class="se-toggle">${state[s.name]?'&#x2713;':''}</div>
+        <div class="se-body">
+          <div class="se-name">${s.name}</div>
+          <div class="se-desc">${s.desc}</div>
+        </div>
+        <div class="se-diff diff-${s.diff}">${s.diff.toUpperCase()}</div>
+      </div>
+    `).join('')}
+  `;
+}
+
+function buildRightPanel() {
+  const p = PHASES[activePhase];
+  document.getElementById('rpTitle').textContent = p.name;
+  document.getElementById('rpResources').innerHTML = p.resources.map(r=>
+    `<a class="res-entry" href="${r.url}" target="_blank" rel="noopener">${r.name}</a>`
+  ).join('');
+  buildRankLadder();
+}
+
+function buildRankLadder() {
+  const {pct} = totalStats();
+  const curr = currentRank(pct);
+  document.getElementById('rankLadder').innerHTML = `
+    <div class="rl-label">RANK PROGRESSION</div>
+    ${RANKS_LADDER.map(r=>`
+      <div class="rank-row ${pct>=r.min?'unlocked':''} ${r.rank===curr.rank?'current':''}" style="color:${pct>=r.min?r.col:'inherit'}">
+        <div class="rr-badge" style="color:${pct>=r.min?r.col:'var(--text-dim)'}">${r.rank}</div>
+        <div class="rr-title">${r.title}</div>
+        <div class="rr-req">${r.min}%</div>
+      </div>
+    `).join('')}
+  `;
+}
+
+function updateGlobal() {
+  const {total,done,pct} = totalStats();
+  document.getElementById('pbFill').style.width = pct+'%';
+  document.getElementById('pbPct').textContent = pct+'%';
+  document.getElementById('nCleared').textContent = `${done} / ${total}`;
+  const r = currentRank(pct);
+  document.getElementById('nRank').textContent = r.rank;
+  document.getElementById('rankBadges').innerHTML =
+    `<div class="pb-rank-badge active" style="border-color:${r.col};color:${r.col}">${r.rank} — ${r.title}</div>`;
+}
+
+function render() {
+  updateGlobal();
+  buildLeftPanel();
+  buildSkillsPanel();
+  buildRightPanel();
+}
+
+function switchPhase(i) { activePhase=i; render(); }
+
+function toggleSkill(name, row) {
+  const wasDone = !!state[name];
+  state[name] = !wasDone;
+  save();
+
+  row.classList.toggle('done', !wasDone);
+  row.querySelector('.se-toggle').innerHTML = !wasDone?'&#x2713;':'';
+  row.querySelector('.se-name').style.color = !wasDone?'var(--green)':'';
+
+  const p = PHASES[activePhase];
+  const ps = phaseStats(p);
+  const fill = document.getElementById('spBarFill');
+  if(fill) fill.style.width = ps.pct+'%';
+  const lbl = document.getElementById('spBarLabel');
+  if(lbl) lbl.textContent = `${ps.done} / ${ps.total}   ${ps.pct}%`;
+
+  if(!wasDone && ps.done===ps.total) {
+    document.getElementById('alertMsg').innerHTML =
+      `SECTOR <span class="hl">${p.name}</span> FULLY CLEARED`;
+    document.getElementById('alertSub').textContent =
+      `ALL ${ps.total} RECORDS CONFIRMED — RANK ${p.rank} DATA UNLOCKED`;
+    document.getElementById('alertOverlay').classList.add('show');
+  }
+
+  updateGlobal();
+  buildLeftPanel();
+  buildRankLadder();
+}
+
+function closeAlert() { document.getElementById('alertOverlay').classList.remove('show'); }
+render();
+</script>
+</body>
+</html>
